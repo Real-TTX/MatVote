@@ -1,0 +1,12 @@
+{
+  "About.Title": { "en": "About MatVote", "de": "Über MatVote" },
+  "About.Tagline": { "en": "Polls, surveys and random draws through an anonymous link.", "de": "Abstimmungen, Umfragen und Zufallsziehungen über einen anonymen Link." },
+  "About.Version": { "en": "Version", "de": "Version" },
+  "About.Channel": { "en": "Build", "de": "Build" },
+  "About.Channel.Release": { "en": "Release", "de": "Release" },
+  "About.Channel.Nightly": { "en": "Development (nightly)", "de": "Entwicklung (nightly)" },
+  "About.Channel.Local": { "en": "Local build", "de": "Lokaler Build" },
+  "About.Kinds": { "en": "Kinds of questions", "de": "Arten von Fragen" },
+  "About.Family": { "en": "Part of the Mat family of apps. Sign-in through MatIdentity and mail through MatSMTP when Mattiverse connects them.", "de": "Teil der Mat-App-Familie. Anmeldung über MatIdentity und E-Mail über MatSMTP, wenn Mattiverse sie verbindet." },
+  "About.Author": { "en": "Made by Matthias Schmoldt.", "de": "Entwickelt von Matthias Schmoldt." }
+}

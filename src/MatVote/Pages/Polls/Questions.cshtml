@@ -1,0 +1,70 @@
+@page "/Polls/Questions"
+@model MatVote.Pages.Polls.QuestionsModel
+@{
+    ViewData["Title"] = Model.Head.Title;
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Polls.Title"].Value, "/Polls"), (Model.Head.Title, $"/Polls/Results?id={Model.Id}"), (L["Polls.Tab.Questions"].Value, null) };
+    ViewData["ActivePoll"] = Model.Id;
+}
+
+@section TopActions {
+    <a class="mat-btn mat-btn--secondary mat-btn--icon" href="/v/@Model.Head.Token" target="_blank" rel="noopener" aria-label="@L["Polls.OpenLink"]" data-tip="@L["Polls.OpenLink"]">@Ui.Icon("external")</a>
+}
+
+<partial name="_PollHead" model='(Model.Head, "questions")' />
+
+<div class="mat-list">
+    <partial name="_Toolbar" model="Model.Toolbar" />
+
+    @if (Model.Rows.Count == 0)
+    {
+        <partial name="_Empty" model="@(new EmptyStateModel("list", L["Questions.NoMatch"].Value, L["Lists.ChangeTools"].Value, false, null, null, Model.Toolbar.UrlReset()))" />
+    }
+    else
+    {
+        <mv-table caption="@L["Questions.Title"]">
+            <thead>
+                <tr>
+                    <th scope="col" class="mat-num">#</th>
+                    <th scope="col">@L["Questions.Field.Text"]</th>
+                    <th scope="col" class="mat-hide-sm">@L["Questions.Field.Kind"]</th>
+                    <th scope="col" class="mat-num mat-hide-sm">@L["Questions.Col.Options"]</th>
+                    <th scope="col" class="mat-hide-md">@L["Questions.Col.Required"]</th>
+                    <th scope="col"><span class="mat-sr-only">@L["Common.Actions"]</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var q in Model.Rows)
+                {
+                    <tr>
+                        <td data-label="#" class="mat-num mat-mono">@q.Position</td>
+                        <td data-label="@L["Questions.Field.Text"]" class="mat-table__primary">
+                            <a class="mv-name" href="/Polls/Question?id=@Model.Id&amp;question=@q.Id">@Ui.Icon(QuestionService.Icon(q.Kind), "mv-kind-icon")<span>@q.Text</span></a>
+                        </td>
+                        <td data-label="@L["Questions.Field.Kind"]" class="mat-hide-sm">@L["Kind." + q.Kind]</td>
+                        <td data-label="@L["Questions.Col.Options"]" class="mat-num mat-mono mat-hide-sm">@(QuestionService.HasOptions(q.Kind, q.DrawFromVoters) ? q.Options.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) : "–")</td>
+                        <td data-label="@L["Questions.Col.Required"]" class="mat-hide-md">@(q.Required ? L["Common.Yes"].Value : L["Common.No"].Value)</td>
+                        <td class="mat-table__cell-actions">
+                            <div class="mat-table__actions">
+                                @if (Model.CanMove)
+                                {
+                                    <form method="post" asp-page-handler="Move" asp-route-id="@Model.Id" asp-route-question="@q.Id" asp-route-by="-1">
+                                        <button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" disabled="@(q.Position == 1)" aria-label="@L["Questions.UpNamed", q.Text]" data-tip="@L["Questions.Up"]">@Ui.Icon("arrow-up")</button>
+                                    </form>
+                                    <form method="post" asp-page-handler="Move" asp-route-id="@Model.Id" asp-route-question="@q.Id" asp-route-by="1">
+                                        <button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" disabled="@(q.Position == Model.Count)" aria-label="@L["Questions.DownNamed", q.Text]" data-tip="@L["Questions.Down"]">@Ui.Icon("arrow-down")</button>
+                                    </form>
+                                }
+                                <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="/Polls/Question?id=@Model.Id&amp;question=@q.Id" aria-label="@L["Common.EditNamed", q.Text]" data-tip="@L["Common.Edit"]">@Ui.Icon("edit")</a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </mv-table>
+    }
+
+    <div class="mat-actions">
+        <a class="mat-btn mat-btn--primary" href="/Polls/Question?id=@Model.Id">@Ui.Icon("plus")<span>@L["Questions.New"]</span></a>
+        <a class="mat-btn mat-btn--secondary" href="/v/@Model.Head.Token" target="_blank" rel="noopener">@Ui.Icon("eye")<span>@L["Questions.Preview"]</span></a>
+    </div>
+</div>

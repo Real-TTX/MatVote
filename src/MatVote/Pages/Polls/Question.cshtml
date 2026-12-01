@@ -1,0 +1,103 @@
+@page "/Polls/Question"
+@model MatVote.Pages.Polls.QuestionModel
+@{
+    ViewData["Title"] = L[Model.IsNew ? "Questions.New" : "Questions.Edit"].Value;
+    ViewData["Crumbs"] = new List<(string, string?)>
+    {
+        (L["Polls.Title"].Value, "/Polls"), (Model.Head.Title, $"/Polls/Results?id={Model.Id}"), (L["Polls.Tab.Questions"].Value, $"/Polls/Questions?id={Model.Id}"),
+        (Model.IsNew ? L["Common.New"].Value : Model.Text, null),
+    };
+    ViewData["Width"] = "narrow";
+    ViewData["ActivePoll"] = Model.Id;
+    var i = 0;
+}
+
+<form class="mat-form" method="post" novalidate>
+    <partial name="_FormSummary" model="ViewData.ModelState" />
+    @if (Model.HasAnswers)
+    {
+        <div class="mat-alert mat-alert--warning" role="note">
+            @Ui.Icon("alert")
+            <div class="mat-alert__body"><p class="mat-alert__title">@L["Questions.HasAnswers.Title"]</p><p>@L["Questions.HasAnswers.Text"]</p></div>
+        </div>
+    }
+
+    <div class="mat-card">
+        <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("help-circle")@L["Questions.Section.Question"]</h2></div>
+        <div class="mat-card__body mat-form">
+            <mv-field name="Kind" kind="choices" label="@L["Questions.Field.Kind"]" value="@Model.Kind" options="Model.KindChoices" />
+            <mv-field name="Text" label="@L["Questions.Field.Text"]" required value="@Model.Text" maxlength="300" msg-required="@L["Questions.Text.Required"]" />
+            <mv-field name="Description" kind="textarea" label="@L["Questions.Field.Description"]" value="@Model.Description" maxlength="1000" rows="2" optional />
+        </div>
+    </div>
+
+    <div class="mat-card" data-show-if="Kind" data-show-value="@QuestionModel.OptionKinds">
+        <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("list")@L["Questions.Field.Options"]</h2></div>
+        <div class="mat-card__body mat-form">
+            <fieldset class="mat-field mat-fieldset @(ViewData.ModelState["Options"]?.Errors.Count > 0 ? "is-invalid" : "")" id="Options">
+                <legend class="mat-sr-only">@L["Questions.Field.Options"]</legend>
+                <ol class="mv-options" data-options aria-describedby="Options-hint" data-label="@L["Questions.Option.Label", "{0}"]" data-note-label="@L["Questions.Option.NoteLabel", "{0}"]">
+                    @foreach (var o in Model.Rows)
+                    {
+                        i++;
+                        <li class="mv-option" data-option>
+                            <span class="mv-option__num" aria-hidden="true">@i</span>
+                            <input type="hidden" name="OptionId" value="@o.Id" />
+                            <div class="mv-option__fields">
+                                <input class="mat-input" name="OptionText" value="@o.Text" maxlength="200" aria-label="@L["Questions.Option.Label", i]" placeholder="@L["Questions.Option.Placeholder"]" />
+                                <input class="mat-input mat-input--sm mv-option__note" name="OptionNote" value="@o.Note" maxlength="500" aria-label="@L["Questions.Option.NoteLabel", i]" placeholder="@L["Questions.Option.Note"]" />
+                            </div>
+                            <div class="mv-option__tools">
+                                <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" data-option-up aria-label="@L["Questions.Up"]" data-tip="@L["Questions.Up"]">@Ui.Icon("arrow-up")</button>
+                                <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" data-option-down aria-label="@L["Questions.Down"]" data-tip="@L["Questions.Down"]">@Ui.Icon("arrow-down")</button>
+                                <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm mv-danger" data-option-remove aria-label="@L["Questions.Option.Remove"]" data-tip="@L["Questions.Option.Remove"]">@Ui.Icon("x")</button>
+                            </div>
+                        </li>
+                    }
+                </ol>
+                <template data-option-template>
+                    <li class="mv-option" data-option>
+                        <span class="mv-option__num" aria-hidden="true"></span>
+                        <input type="hidden" name="OptionId" value="" />
+                        <div class="mv-option__fields">
+                            <input class="mat-input" name="OptionText" value="" maxlength="200" aria-label="@L["Questions.Option.Label", "#"]" placeholder="@L["Questions.Option.Placeholder"]" />
+                            <input class="mat-input mat-input--sm mv-option__note" name="OptionNote" value="" maxlength="500" aria-label="@L["Questions.Option.NoteLabel", "#"]" placeholder="@L["Questions.Option.Note"]" />
+                        </div>
+                        <div class="mv-option__tools">
+                            <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" data-option-up aria-label="@L["Questions.Up"]" data-tip="@L["Questions.Up"]">@Ui.Icon("arrow-up")</button>
+                            <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" data-option-down aria-label="@L["Questions.Down"]" data-tip="@L["Questions.Down"]">@Ui.Icon("arrow-down")</button>
+                            <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm mv-danger" data-option-remove aria-label="@L["Questions.Option.Remove"]" data-tip="@L["Questions.Option.Remove"]">@Ui.Icon("x")</button>
+                        </div>
+                    </li>
+                </template>
+                <span class="mat-hint" id="Options-hint">@L["Questions.Options.Hint"]</span>
+                <span class="mat-error" aria-live="polite">@(ViewData.ModelState["Options"]?.Errors.FirstOrDefault()?.ErrorMessage)</span>
+            </fieldset>
+            <div class="mat-btn-row mat-btn-row--plain">
+                <button type="button" class="mat-btn mat-btn--secondary mat-btn--sm" data-option-add hidden>@Ui.Icon("plus")<span>@L["Questions.Option.Add"]</span></button>
+            </div>
+            <mv-field name="OptionsBulk" kind="textarea" label="@L["Questions.Field.Bulk"]" value="@Model.OptionsBulk" rows="3" optional hint="@L["Questions.Field.Bulk.Hint"]" />
+        </div>
+    </div>
+
+    <div class="mat-card">
+        <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("sliders")@L["Questions.Section.Settings"]</h2></div>
+        <div class="mat-card__body mat-form">
+            <mv-field name="Required" kind="switch" label="@L["Questions.Field.Required"]" value="@Model.Required.ToString()" hint="@L["Questions.Field.Required.Hint"]" show-if="Kind" show-value="@QuestionModel.AnswerKinds" />
+            <mv-field name="ShuffleOptions" kind="switch" label="@L["Questions.Field.Shuffle"]" value="@Model.ShuffleOptions.ToString()" hint="@L["Questions.Field.Shuffle.Hint"]" show-if="Kind" show-value="@QuestionModel.ShuffleKinds" />
+            <mv-field name="AllowAbstain" kind="switch" label="@L["Questions.Field.Abstain"]" value="@Model.AllowAbstain.ToString()" show-if="Kind" show-value="YesNo" />
+            <mv-field name="MaxChoices" kind="stepper" label="@L["Questions.Field.MaxChoices"]" value="@Model.MaxChoices" min="0" max="100" hint="@L["Questions.Field.MaxChoices.Hint"]" show-if="Kind" show-value="MultipleChoice" />
+            <mv-field name="PointsBudget" kind="stepper" label="@L["Questions.Field.Budget"]" value="@Model.PointsBudget" min="1" max="1000" hint="@L["Questions.Field.Budget.Hint"]" show-if="Kind" show-value="Points" />
+            <mv-field name="RatingMax" kind="stepper" label="@L["Questions.Field.RatingMax"]" value="@Model.RatingMax" min="3" max="10" show-if="Kind" show-value="Rating" />
+            <mv-field name="DrawFromVoters" kind="switch" label="@L["Questions.Field.DrawFromVoters"]" value="@Model.DrawFromVoters.ToString()" hint="@L["Questions.Field.DrawFromVoters.Hint"]" show-if="Kind" show-value="Draw" />
+            <mv-field name="DrawCount" kind="stepper" label="@L["Questions.Field.DrawCount"]" value="@Model.DrawCount" min="1" max="50" show-if="Kind" show-value="Draw" />
+        </div>
+    </div>
+
+    <mv-buttons save="@L[Model.IsNew ? "Questions.Add" : "Common.Save"]" save-icon="@(Model.IsNew ? "plus" : "save")" back="@($"/Polls/Questions?id={Model.Id}")"
+                delete-handler="@(Model.IsNew ? null : "Delete")" delete-label="@L["Questions.Delete"]" delete-confirm="@L["Questions.DeleteConfirm"]" />
+</form>
+
+@section Scripts {
+    <script src="~/js/poll-edit.js" asp-append-version="true"></script>
+}

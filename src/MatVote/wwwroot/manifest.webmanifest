@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "MatVote",
+  "short_name": "MatVote",
+  "description": "Polls, surveys and random draws through an anonymous link – results live as charts. Abstimmungen, Umfragen und Zufallsziehungen über einen anonymen Link.",
+  "start_url": "/Polls",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#f5f4f1",
+  "theme_color": "#c2189b",
+  "categories": ["productivity", "social", "utilities"],
+  "icons": [
+    { "src": "/img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/img/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/img/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "New poll / Neue Abstimmung", "short_name": "New", "url": "/Polls/Edit", "icons": [{ "src": "/img/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Open polls / Laufende Abstimmungen", "short_name": "Open", "url": "/Polls?status=open", "icons": [{ "src": "/img/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

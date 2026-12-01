@@ -1,0 +1,323 @@
+using System.Text;
+using MatVote.Data;
+using MatVote.Services.Polls;
+using Microsoft.EntityFrameworkCore;
+
+namespace MatVote.Tests;
+
+/// <summary>
+/// The business layer of the polls on a real PostgreSQL: who may reach a poll, the ballots of every kind of question and their checks, the counting, the draws,
+/// the questions and their options (votes stay with an option), the closing time, the CSV export. Plus the rules that need no database.
+/// </summary>
+public sealed class PollTests
+{
+    private static PollInput Settings(string title = "Film night", ResultVisibility results = ResultVisibility.AfterVote, VoterNames names = VoterNames.Anonymous, bool allowChange = true, DateTime? closes = null)
+        => new(title, null, results, names, allowChange, closes);
+
+    private static QuestionInput Question(QuestionKind kind, params string[] options)
+        => new(kind, kind.ToString(), null, Required: true, ShuffleOptions: false, AllowAbstain: false, MaxChoices: null, PointsBudget: 10, RatingMax: 5, DrawCount: 1, DrawFromVoters: false,
+            options.Select(o => new OptionInput(null, o, null)).ToList());
+
+    private static async Task<(Poll Poll, Question Question)> CreateAsync(AppDbContext db, long owner, QuestionInput first, PollInput? settings = null, bool open = true)
+    {
+        var created = await PollService.CreateAsync(db, owner, settings ?? Settings(), first, open);
+        Assert.True(created.Ok, created.Error);
+        var detail = await PollService.GetAsync(db, owner, created.Value!.Id);
+        return (detail!.Poll, detail.Questions[0]);
+    }
+
+    private static BallotSubmission Ballot(params (string Field, string[] Values)[] fields)
+        => new(null, fields.ToDictionary(f => f.Field, f => f.Values));
+
+    private static string Option(Question q, string text) => q.Options.Single(o => o.Text == text).Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    [DbFact]
+    public async Task A_single_choice_is_counted_once_per_browser_and_can_be_changed()
+    {
+        await using var t = await TestDatabase.CreateAsync();
+        var alice = await t.AddUserAsync("Alice");
+        var (poll, q) = await CreateAsync(t.Db, alice.Id, Question(QuestionKind.SingleChoice, "Dune", "Matrix", "Amélie"));
+        var field = BallotService.Field(q.Id);
+
+        var voters = Enumerable.Range(0, 3).Select(_ => Guid.NewGuid()).ToList();
+        Assert.True((await BallotService.SubmitAsync(t.Db, poll.Token, voters[0], Ballot((field, [Option(q, "Dune")])))).Saved);
+        Assert.True((await BallotService.SubmitAsync(t.Db, poll.Token, voters[1], Ballot((field, [Option(q, "Dune")])))).Saved);
+        Assert.True((await BallotService.SubmitAsync(t.Db, poll.Token, voters[2], Ballot((field, [Option(q, "Matrix")])))).Saved);
+
+        // the third browser changes its mind: still three ballots
+        Assert.True((await BallotService.SubmitAsync(t.Db, poll.Token, voters[2], Ballot((field, [Option(q, "Amélie")])))).Saved);
+
+        var results = await ResultService.ForOwnerAsync(t.Db, alice.Id, poll.Id);
+        Assert.Equal(3, results!.Ballots);
+        var rows = results.Questions[0].Rows;
+        Assert.Equal(("Dune", 2, true), (rows[0].Label, rows[0].Votes, rows[0].Leading));
+        Assert.Equal(66.7, rows[0].Percent);
+        Assert.Equal(0, rows.Single(r => r.Label == "Matrix").Votes);
+        Assert.False(results.Questions[0].HasTie);
+
+        var view = await BallotService.LoadAsync(t.Db, poll.Token, voters[2]);
+        Assert.True(view!.HasVoted);
+        Assert.True(view.Has(field, Option(q, "Amélie")));
+    }
+
+    [DbFact]
+    public async Task A_poll_that_allows_no_change_takes_one_ballot_per_browser()
+    {
+        await using var t = await TestDatabase.CreateAsync();
+        var alice = await t.AddUserAsync("Alice");
+        var (poll, q) = await CreateAsync(t.Db, alice.Id, Question(QuestionKind.YesNo), Settings(allowChange: false));
+        var voter = Guid.NewGuid();
+
+        Assert.True((await BallotService.SubmitAsync(t.Db, poll.Token, voter, Ballot((BallotService.Field(q.Id), ["yes"])))).Saved);
+        var again = await BallotService.SubmitAsync(t.Db, poll.Token, voter, Ballot((BallotService.Field(q.Id), ["no"])));
+        Assert.False(again.Saved);
+        Assert.NotNull(again.Problem);
+
+        var results = await ResultService.ForOwnerAsync(t.Db, alice.Id, poll.Id);
+        Assert.Equal((1, 0), (results!.Questions[0].Rows[0].Votes, results.Questions[0].Rows[1].Votes)); // yes, no
+    }
+
+    [DbFact]
+    public async Task Every_answer_is_checked_against_its_question()
+    {
+        await using var t = await TestDatabase.CreateAsync();
+        var alice = await t.AddUserAsync("Alice");
+        var (poll, single) = await CreateAsync(t.Db, alice.Id, Question(QuestionKind.SingleChoice, "A", "B"));
+        var multi = (await QuestionService.SaveAsync(t.Db, alice.Id, poll.Id, null, Question(QuestionKind.MultipleChoice, "X", "Y", "Z") with { MaxChoices = 2 })).Value!;
+        var points = (await QuestionService.SaveAsync(t.Db, alice.Id, poll.Id, null, Question(QuestionKind.Points, "P", "Q") with { PointsBudget = 5 })).Value!;
+        var ranking = (await QuestionService.SaveAsync(t.Db, alice.Id, poll.Id, null, Question(QuestionKind.Ranking, "R1", "R2", "R3"))).Value!;
+        var text = (await QuestionService.SaveAsync(t.Db, alice.Id, poll.Id, null, Question(QuestionKind.Text) with { Required = false })).Value!;
+
+        var other = await CreateAsync(t.Db, alice.Id, Question(QuestionKind.SingleChoice, "Foreign", "Option"));
+        var foreignOption = other.Question.Options.First().Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        string Id(QuestionOption o) => o.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var m = multi.Options.OrderBy(o => o.Position).ToList();
+        var p = points.Options.OrderBy(o => o.Position).ToList();
+        var r = ranking.Options.OrderBy(o => o.Position).ToList();
+
+        var bad = await BallotService.SubmitAsync(t.Db, poll.Token, Guid.NewGuid(), new BallotSubmission(null, new Dictionary<string, string[]>
+        {
+            [BallotService.Field(single.Id)] = [foreignOption], // an option of another poll
+            [BallotService.Field(multi.Id)] = [Id(m[0]), Id(m[1]), Id(m[2])], // three of at most two
+            [BallotService.Field(points.Id, p[0].Id)] = ["4"],
+            [BallotService.Field(points.Id, p[1].Id)] = ["3"], // seven of five points
+            [BallotService.Field(ranking.Id)] = [Id(r[0]), Id(r[1])], // a place missing
+        }));
+        Assert.False(bad.Saved);
+        Assert.Equal(
+            new[] { single.Id, multi.Id, points.Id, ranking.Id }.Select(id => BallotService.Field(id)).Order(),
+            bad.Errors.Select(e => e.Field).Order());
+
+        var good = await BallotService.SubmitAsync(t.Db, poll.Token, Guid.NewGuid(), new BallotSubmission(null, new Dictionary<string, string[]>
+        {
+            [BallotService.Field(single.Id)] = [Option(single, "B")],
+            [BallotService.Field(multi.Id)] = [Id(m[0]), Id(m[2])],
+            [BallotService.Field(points.Id, p[0].Id)] = ["5"],
+            [BallotService.Field(points.Id, p[1].Id)] = ["0"],
+            [BallotService.Field(ranking.Id)] = [Id(r[2]), Id(r[0]), Id(r[1])],
+            [BallotService.Field(text.Id)] = ["  "], // optional and empty
+        }));
+        Assert.True(good.Saved, string.Join(", ", good.Errors.Select(e => e.Message)));
+
+        var results = (await ResultService.ForOwnerAsync(t.Db, alice.Id, poll.Id))!.Questions;
+        Assert.Equal("R3", results.Single(x => x.Question.Id == ranking.Id).Rows[0].Label);
+        Assert.Equal(2, results.Single(x => x.Question.Id == ranking.Id).Rows[0].Score); // first of three places: 2 Borda points
+        Assert.Equal(5, results.Single(x => x.Question.Id == points.Id).Rows[0].Score);
+        Assert.Equal(0, results.Single(x => x.Question.Id == text.Id).TextCount);
+    }
+
+    [DbFact]
+    public async Task Only_the_owner_reaches_a_poll_not_even_an_administrator()
+    {
+        await using var t = await TestDatabase.CreateAsync();
+        var alice = await t.AddUserAsync("Alice");
+        var admin = await t.AddUserAsync("Admin", UserRole.Admin);
+        var (poll, q) = await CreateAsync(t.Db, alice.Id, Question(QuestionKind.YesNo));
+
+        Assert.Null(await PollService.GetAsync(t.Db, admin.Id, poll.Id));
+        Assert.Null(await PollService.HeaderAsync(t.Db, admin.Id, poll.Id));
+        Assert.Null(await ResultService.ForOwnerAsync(t.Db, admin.Id, poll.Id));
+        Assert.Null(await ResultService.CsvAsync(t.Db, admin.Id, poll.Id));
+        Assert.True((await PollService.UpdateAsync(t.Db, admin.Id, poll.Id, Settings("Mine now"))).NotAllowed);
+        Assert.True((await PollService.SetStatusAsync(t.Db, admin.Id, poll.Id, PollStatus.Closed)).NotAllowed);
+        Assert.True((await PollService.DuplicateAsync(t.Db, admin.Id, poll.Id, "copy")).NotAllowed);
+        Assert.True((await QuestionService.SaveAsync(t.Db, admin.Id, poll.Id, q.Id, Question(QuestionKind.Text))).NotAllowed);
+        Assert.True((await DrawService.DrawAsync(t.Db, admin.Id, poll.Id, q.Id, tieBreak: true)).NotAllowed);
+        Assert.False(await PollService.RenewTokenAsync(t.Db, admin.Id, poll.Id));
+        Assert.False(await PollService.ResetAsync(t.Db, admin.Id, poll.Id));
+        Assert.False(await PollService.DeleteAsync(t.Db, admin.Id, poll.Id));
+        Assert.Empty((await PollService.ListAsync(t.Db, admin.Id, new PollQuery(null, null, "changed", true), 1, 25)).Rows);
+
+        Assert.True(await PollService.DeleteAsync(t.Db, alice.Id, poll.Id));
+        Assert.Null(await BallotService.LoadAsync(t.Db, poll.Token, null));
+    }
+
+    [DbFact]
+    public async Task A_draft_and_a_closed_poll_take_no_ballot_and_the_closing_time_closes_it()
+    {
+        await using var t = await TestDatabase.CreateAsync();
+        var alice = await t.AddUserAsync("Alice");
+        var (draft, q) = await CreateAsync(t.Db, alice.Id, Question(QuestionKind.YesNo), open: false);
+        var ballot = Ballot((BallotService.Field(q.Id), ["yes"]));
+        Assert.NotNull((await BallotService.SubmitAsync(t.Db, draft.Token, Guid.NewGuid(), ballot)).Problem);
+
+        Assert.True((await PollService.SetStatusAsync(t.Db, alice.Id, draft.Id, PollStatus.Open)).Ok);
+        Assert.True((await BallotService.SubmitAsync(t.Db, draft.Token, Guid.NewGuid(), ballot)).Saved);
+
+        // a closing time in the past is refused while the poll is open ...
+        Assert.False((await PollService.UpdateAsync(t.Db, alice.Id, draft.Id, Settings(closes: DateTime.UtcNow.AddMinutes(-5)))).Ok);
+
+        // ... and a poll whose time has run out is closed, also before the housekeeping writes it down
+        await t.Db.Polls.Where(p => p.Id == draft.Id).ExecuteUpdateAsync(s => s.SetProperty(p => p.ClosesAt, DateTime.UtcNow.AddSeconds(-1)));
+        Assert.Equal(PollStatus.Closed, (await BallotService.LoadAsync(t.Db, draft.Token, null))!.Status);
+        Assert.NotNull((await BallotService.SubmitAsync(t.Db, draft.Token, Guid.NewGuid(), ballot)).Problem);
+        Assert.Equal(1, await PollService.CloseExpiredAsync(t.Db));
+        Assert.Equal(PollStatus.Closed, (await t.Db.Polls.AsNoTracking().SingleAsync(p => p.Id == draft.Id)).Status);
+    }
+
+    [DbFact]
+    public async Task A_renamed_option_keeps_its_votes_a_removed_one_takes_them_along()
+    {
+        await using var t = await TestDatabase.CreateAsync();
+        var alice = await t.AddUserAsync("Alice");
+        var (poll, q) = await CreateAsync(t.Db, alice.Id, Question(QuestionKind.SingleChoice, "Pizza", "Sushi", "Tacos"));
+        await BallotService.SubmitAsync(t.Db, poll.Token, Guid.NewGuid(), Ballot((BallotService.Field(q.Id), [Option(q, "Pizza")])));
+        await BallotService.SubmitAsync(t.Db, poll.Token, Guid.NewGuid(), Ballot((BallotService.Field(q.Id), [Option(q, "Tacos")])));
+        Assert.True(await QuestionService.HasAnswersAsync(t.Db, q.Id));
+
+        var pizza = q.Options.Single(o => o.Text == "Pizza");
+        var sushi = q.Options.Single(o => o.Text == "Sushi");
+        var changed = Question(QuestionKind.SingleChoice) with { Options = [new OptionInput(sushi.Id, "Sushi", null), new OptionInput(pizza.Id, "Pizza Napoli", null), new OptionInput(null, "Curry", null)] };
+        Assert.True((await QuestionService.SaveAsync(t.Db, alice.Id, poll.Id, q.Id, changed)).Ok);
+
+        var rows = (await ResultService.ForOwnerAsync(t.Db, alice.Id, poll.Id))!.Questions[0].Rows;
+        Assert.Equal(["Pizza Napoli", "Sushi", "Curry"], rows.Select(r => r.Label));
+        Assert.Equal(1, rows[0].Votes);
+        Assert.Equal(1, (await ResultService.ForOwnerAsync(t.Db, alice.Id, poll.Id))!.Questions[0].Answered);
+
+        // another kind: the answers of the old one go
+        Assert.True((await QuestionService.SaveAsync(t.Db, alice.Id, poll.Id, q.Id, Question(QuestionKind.YesNo))).Ok);
+        Assert.False(await QuestionService.HasAnswersAsync(t.Db, q.Id));
+
+        // the last question stays
+        Assert.False((await QuestionService.DeleteAsync(t.Db, alice.Id, poll.Id, q.Id)).Ok);
+    }
+
+    [DbFact]
+    public async Task A_draw_picks_different_winners_and_a_tie_is_decided_by_lot()
+    {
+        await using var t = await TestDatabase.CreateAsync();
+        var alice = await t.AddUserAsync("Alice");
+        var (poll, draw) = await CreateAsync(t.Db, alice.Id, Question(QuestionKind.Draw, "A", "B", "C", "D") with { DrawCount = 2 });
+        var drawn = await DrawService.DrawAsync(t.Db, alice.Id, poll.Id, draw.Id, tieBreak: false);
+        Assert.True(drawn.Ok, drawn.Error);
+        Assert.Equal(2, drawn.Value!.Winners.Distinct().Count());
+        Assert.All(drawn.Value.Winners, w => Assert.Contains(w, new[] { "A", "B", "C", "D" }));
+
+        // among the voters: joining needs a name
+        var voters = (await QuestionService.SaveAsync(t.Db, alice.Id, poll.Id, null, Question(QuestionKind.Draw) with { DrawFromVoters = true })).Value!;
+        var noName = await BallotService.SubmitAsync(t.Db, poll.Token, Guid.NewGuid(), Ballot((BallotService.Field(voters.Id), ["1"])));
+        Assert.Contains(noName.Errors, e => e.Field == BallotService.Field(voters.Id));
+        Assert.True((await BallotService.SubmitAsync(t.Db, poll.Token, Guid.NewGuid(), new BallotSubmission("Kim", new Dictionary<string, string[]> { [BallotService.Field(voters.Id)] = ["1"] }))).Saved);
+        var winner = await DrawService.DrawAsync(t.Db, alice.Id, poll.Id, voters.Id, tieBreak: false);
+        Assert.Equal(["Kim"], winner.Value!.Winners);
+
+        // a tie of a choice
+        var choice = (await QuestionService.SaveAsync(t.Db, alice.Id, poll.Id, null, Question(QuestionKind.SingleChoice, "Red", "Blue", "Green"))).Value!;
+        Assert.False((await DrawService.DrawAsync(t.Db, alice.Id, poll.Id, choice.Id, tieBreak: true)).Ok);
+        await BallotService.SubmitAsync(t.Db, poll.Token, Guid.NewGuid(), Ballot((BallotService.Field(choice.Id), [Option(choice, "Red")])));
+        await BallotService.SubmitAsync(t.Db, poll.Token, Guid.NewGuid(), Ballot((BallotService.Field(choice.Id), [Option(choice, "Blue")])));
+        var result = (await ResultService.ForOwnerAsync(t.Db, alice.Id, poll.Id))!.Questions.Single(x => x.Question.Id == choice.Id);
+        Assert.True(result.HasTie);
+        var tie = await DrawService.DrawAsync(t.Db, alice.Id, poll.Id, choice.Id, tieBreak: true);
+        Assert.Contains(tie.Value!.Winners.Single(), new[] { "Red", "Blue" });
+        Assert.NotNull((await ResultService.ForOwnerAsync(t.Db, alice.Id, poll.Id))!.Questions.Single(x => x.Question.Id == choice.Id).TieBreak);
+    }
+
+    [DbFact]
+    public async Task A_ballot_taken_out_no_longer_counts_and_the_export_lists_the_others()
+    {
+        await using var t = await TestDatabase.CreateAsync();
+        var alice = await t.AddUserAsync("Alice");
+        var (poll, q) = await CreateAsync(t.Db, alice.Id, Question(QuestionKind.Text), Settings(names: VoterNames.Optional));
+        await BallotService.SubmitAsync(t.Db, poll.Token, Guid.NewGuid(), new BallotSubmission("Ann", new Dictionary<string, string[]> { [BallotService.Field(q.Id)] = ["=HYPERLINK(\"x\")"] }));
+        await BallotService.SubmitAsync(t.Db, poll.Token, Guid.NewGuid(), new BallotSubmission("Ben", new Dictionary<string, string[]> { [BallotService.Field(q.Id)] = ["fine; thanks"] }));
+
+        var page = await PollService.BallotsAsync(t.Db, alice.Id, poll.Id, "ann", oldestFirst: true, 1, 50);
+        Assert.Equal((2, 1), (page!.Total, page.Matching));
+        Assert.True(await PollService.DeleteBallotAsync(t.Db, alice.Id, poll.Id, page.Rows[0].Id));
+
+        var results = await ResultService.ForOwnerAsync(t.Db, alice.Id, poll.Id);
+        Assert.Equal(1, results!.Ballots);
+        Assert.Equal(["fine; thanks"], results.Questions[0].Texts.Select(x => x.Text));
+
+        await BallotService.SubmitAsync(t.Db, poll.Token, Guid.NewGuid(), new BallotSubmission(null, new Dictionary<string, string[]> { [BallotService.Field(q.Id)] = ["=1+1"] }));
+        var csv = Encoding.UTF8.GetString(await ResultService.CsvAsync(t.Db, alice.Id, poll.Id) ?? []);
+        Assert.Contains("\"fine; thanks\"", csv, StringComparison.Ordinal);
+        Assert.Contains("'=1+1", csv, StringComparison.Ordinal); // a formula is never a formula in a spreadsheet
+        Assert.DoesNotContain("Ann", csv, StringComparison.Ordinal);
+
+        Assert.True(await PollService.ResetAsync(t.Db, alice.Id, poll.Id));
+        Assert.Equal(0, (await ResultService.ForOwnerAsync(t.Db, alice.Id, poll.Id))!.Ballots);
+    }
+
+    [Theory]
+    [InlineData(ResultVisibility.Always, PollStatus.Open, false, true)]
+    [InlineData(ResultVisibility.Always, PollStatus.Draft, false, false)]
+    [InlineData(ResultVisibility.AfterVote, PollStatus.Open, false, false)]
+    [InlineData(ResultVisibility.AfterVote, PollStatus.Open, true, true)]
+    [InlineData(ResultVisibility.AfterVote, PollStatus.Closed, false, true)]
+    [InlineData(ResultVisibility.AfterClose, PollStatus.Open, true, false)]
+    [InlineData(ResultVisibility.AfterClose, PollStatus.Closed, false, true)]
+    [InlineData(ResultVisibility.OwnerOnly, PollStatus.Closed, true, false)]
+    public void The_results_are_shown_as_the_poll_says(ResultVisibility visibility, PollStatus status, bool voted, bool shown)
+        => Assert.Equal(shown, PollAccess.ResultsVisible(new Poll { Results = visibility }, status, voted, isOwner: false));
+
+    [Fact]
+    public void The_owner_always_sees_the_results() => Assert.True(PollAccess.ResultsVisible(new Poll { Results = ResultVisibility.OwnerOnly }, PollStatus.Draft, false, isOwner: true));
+
+    [Fact]
+    public void A_question_is_brought_into_shape()
+    {
+        var one = QuestionService.Check(Question(QuestionKind.SingleChoice, "Only one"));
+        Assert.Equal(nameof(QuestionInput.Options), one.Field);
+        Assert.Equal(nameof(QuestionInput.Options), QuestionService.Check(Question(QuestionKind.SingleChoice, "Same", "same")).Field);
+        Assert.Equal(nameof(QuestionInput.PointsBudget), QuestionService.Check(Question(QuestionKind.Points, "A", "B") with { PointsBudget = 0 }).Field);
+        Assert.Equal(nameof(QuestionInput.DrawCount), QuestionService.Check(Question(QuestionKind.Draw, "A", "B") with { DrawCount = 2 }).Field);
+
+        // a yes/no question has no options, a draw is never required, empty rows are dropped
+        Assert.Empty(QuestionService.Check(Question(QuestionKind.YesNo, "ignored", "too")).Value!.Options);
+        Assert.False(QuestionService.Check(Question(QuestionKind.Draw) with { DrawFromVoters = true }).Value!.Required);
+        Assert.Equal(2, QuestionService.Check(Question(QuestionKind.Ranking, "A", " ", "B")).Value!.Options.Count);
+    }
+
+    [Fact]
+    public void The_options_are_shuffled_the_same_way_for_the_same_voter()
+    {
+        var options = Enumerable.Range(1, 12).Select(i => new QuestionOption { Id = i, Text = i.ToString(System.Globalization.CultureInfo.InvariantCulture) }).ToList();
+        var voter = Guid.NewGuid();
+        var once = BallotService.Shuffle(options, voter, 7).Select(o => o.Id).ToList();
+        Assert.Equal(once, BallotService.Shuffle(options, voter, 7).Select(o => o.Id));
+        Assert.Equal(options.Select(o => o.Id).Order(), once.Order());
+    }
+
+    [Fact]
+    public void Invitation_addresses_are_read_from_a_list()
+    {
+        var (valid, invalid) = InviteService.Parse("anna@example.com, ben@example.org;\nanna@example.com\nnot-an-address");
+        Assert.Equal(["anna@example.com", "ben@example.org"], valid);
+        Assert.Equal(["not-an-address"], invalid);
+    }
+
+    [Fact]
+    public void A_draw_never_picks_the_same_entry_twice()
+    {
+        for (var i = 0; i < 50; i++)
+        {
+            var picked = DrawService.Pick(["a", "b", "c", "d", "e"], 3);
+            Assert.Equal(3, picked.Distinct().Count());
+        }
+
+        Assert.Equal(2, DrawService.Pick(["a", "b"], 5).Count);
+    }
+}

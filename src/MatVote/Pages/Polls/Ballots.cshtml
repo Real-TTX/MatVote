@@ -1,0 +1,62 @@
+@page "/Polls/Ballots"
+@model MatVote.Pages.Polls.BallotsModel
+@{
+    ViewData["Title"] = Model.Head.Title;
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Polls.Title"].Value, "/Polls"), (Model.Head.Title, $"/Polls/Results?id={Model.Id}"), (L["Polls.Tab.Ballots"].Value, null) };
+    ViewData["ActivePoll"] = Model.Id;
+    var n = 0;
+}
+
+<partial name="_PollHead" model='(Model.Head, "ballots")' />
+
+<div class="mat-list">
+    <partial name="_Toolbar" model="Model.Toolbar" />
+
+    @if (Model.Listing.Rows.Count == 0)
+    {
+        <partial name="_Empty" model="@(new EmptyStateModel("check-square", L[Model.Toolbar.Total == 0 ? "Ballots.Empty.Title" : "Ballots.NoMatch"].Value, L[Model.Toolbar.Total == 0 ? "Ballots.Empty.Text" : "Lists.ChangeTools"].Value, Model.Toolbar.Total == 0, $"/Polls/Share?id={Model.Id}", L["Share.Title"].Value, Model.Toolbar.UrlReset()))" />
+    }
+    else
+    {
+        <mv-table caption="@L["Ballots.Title"]">
+            <thead>
+                <tr>
+                    <th scope="col" class="mat-num">#</th>
+                    <th scope="col">@L["Ballots.Col.Name"]</th>
+                    <th scope="col">@L["Ballots.Col.Date"]</th>
+                    <th scope="col" class="mat-hide-sm">@L["Ballots.Col.Changed"]</th>
+                    <th scope="col" class="mat-num mat-hide-sm">@L["Ballots.Col.Answers"]</th>
+                    <th scope="col"><span class="mat-sr-only">@L["Common.Actions"]</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var b in Model.Listing.Rows)
+                {
+                    var number = Model.Oldest ? Model.FirstNumber + n : Model.Listing.Matching - (Model.FirstNumber - 1) - n;
+                    n++;
+                    <tr>
+                        <td data-label="#" class="mat-num mat-mono">@number</td>
+                        <td data-label="@L["Ballots.Col.Name"]">@(string.IsNullOrEmpty(b.VoterName) ? L["Ballots.Anonymous"].Value : b.VoterName)</td>
+                        <td data-label="@L["Ballots.Col.Date"]" class="mat-mono">@Dates.Stamp(b.CreateDate, Model.Zone)</td>
+                        <td data-label="@L["Ballots.Col.Changed"]" class="mat-mono mat-hide-sm">@(b.UpdateDate > b.CreateDate.AddSeconds(5) ? Dates.Stamp(b.UpdateDate, Model.Zone) : "–")</td>
+                        <td data-label="@L["Ballots.Col.Answers"]" class="mat-num mat-mono mat-hide-sm">@b.Answers</td>
+                        <td class="mat-table__cell-actions">
+                            <div class="mat-table__actions">
+                                <form method="post" asp-page-handler="Delete" asp-route-id="@Model.Id" asp-route-ballot="@b.Id" class="mv-sep">
+                                    <button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm mv-danger" aria-label="@L["Ballots.Delete"]" data-tip="@L["Ballots.Delete"]"
+                                            data-confirm="@L["Ballots.Delete.Confirm"]" data-confirm-ok="@L["Ballots.Delete"]">@Ui.Icon("trash")</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </mv-table>
+    }
+
+    <partial name="_Pager" model="Model.Pager" />
+
+    <div class="mat-actions">
+        <a class="mat-btn mat-btn--secondary" href="/Polls/Results?id=@Model.Id&amp;handler=Csv" download>@Ui.Icon("download")<span>@L["Results.Csv"]</span></a>
+    </div>
+</div>

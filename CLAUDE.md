@@ -1,0 +1,95 @@
+# CLAUDE.md
+
+Guidance for working in this repository. Keep it in sync with the code: update it whenever architecture, interfaces or conventions change.
+
+## What MatVote is
+
+Polls, surveys and random draws through an **anonymous link**. The owner of a poll (an account) asks one or more questions and gives out the link `/v/<token>` (copy, share sheet,
+QR code, presentation, invitation by mail); voters need no account and vote once per browser; the results appear live as charts.
+Kinds of questions (`QuestionKind`): YesNo (+ abstain), SingleChoice, MultipleChoice (+ limit), Points (a budget spread over the options), Rating (stars per option),
+Ranking (Borda count), Text, Draw (from the options, or among the voters who join with a name; plus the tie-break of the first place of any choice question by lot).
+Part of the Mat family on **MatPlatform 2.4** (platform contract 2, the Mat app model, MatDesign `docs/APP-MODEL.md`): MatVote **consumes** `identity.oidc` (sign-in through
+**MatIdentity**) and `mail.smtp` (invitations through **MatSMTP**), both optional and set by their environment variables; it provides nothing. A broker (**Mattiverse**) passes
+the variables; *Administration → Connections* (`<mat-connections />`) shows them. It **contributes** the launcher MatVote (New poll, Open polls, All polls) and two admin widgets
+(Polls, Active users) to a shell. MatVote works without any of the variables.
+
+Stack: ASP.NET Core on **.NET 10**, C#, **Razor Pages**, EF Core + **PostgreSQL**, the **MatUi** toolkit of the sister project MatDesign (`wwwroot/matui`, 0.12.0, copied: never edit by hand),
+QRCoder, plain JavaScript, no build step. Docker-first. Web port **7083** (pgAdmin 7090, local Postgres 7091; 7084–7089 belong to MatGit/MatContactHub). UI languages: English and German
+(catalog in `Resources/Texts/*.json`). Accent: magenta `#c2189b` (white text 5.4:1; links in dark mode `#f57ad6`).
+
+## Build / run / test
+
+- **Build:** `dotnet build MatVote.slnx` (SDK 10, `global.json`). Expected: 0 warnings, 0 errors.
+- **Tests:** `dotnet test`. The tests that need PostgreSQL run when `MATVOTE_TEST_DB` is set (an administrator connection string, e.g.
+  `Host=localhost;Port=7091;Username=matvote;Password=matvote;Database=postgres` while the local stack runs); each test creates, migrates and drops a database of its own (this tests the migrations too).
+  Without the variable those tests are skipped. `TextCatalogTests` checks that every text key of the code exists in English and German; `IconTests` that every `Ui.Icon` name is in a sprite.
+  The UI culture of the machine may be German: never compare a test with an English text of the catalog unless it sets the language (`Languages.In`).
+- **Run / test the app: always rebuild the container** (`./scripts/redeploy.ps1`, `-Clean` for empty volumes). CSS, JS and cshtml are baked into the image.
+- **Real tests are end to end in a browser** (Playwright with the installed Edge, see the `screenshots` skill): register `admin@example.com` / `Start12345`, create a poll with every kind,
+  vote from several browser contexts (each has its own voter cookie), one a phone (390 px), look at results, draw, present, dark mode; collect console errors (the CSP shows up there).
+  The stars of MatUi take a click by position (click the `.mat-rating__stars` at x = (value − ½) / max), not a click on the hidden radio. Scroll to the top before a full-page screenshot
+  (a fixed element is otherwise drawn relative to the scroll position).
+- **Migrations:** `dotnet ef migrations add <Name> -p src/MatVote -o Data/Migrations` (local tool in `dotnet-tools.json`; a design-time factory exists). Applied at start-up.
+- **Icons:** `node tools/icons.js` (needs `playwright-core` through `NODE_PATH`) renders the PNG icons from the SVG sources; the logo sources are in `wwwroot/img/logo` and `docs/logo`.
+- Write files with the editor tools, not with shell heredocs that contain apostrophes.
+
+## Map
+
+```
+src/MatVote
+  Program.cs                 composition root: services, cookie auth (+ MatIdentity), razor conventions (/Vote anonymous, /Admin admins), rate limits (sign-in; ballots 120/min per address), endpoints
+  Infrastructure.cs          HealthCheck (--healthcheck), Database.MigrateWithRetry + SeedAdmin, SecurityHeaders (CSP: no inline script/style), MaintenanceService (every minute: close polls whose time ran out; every 6 h: housekeeping), EmptyStringBinderProvider
+  Data/                      Entities.cs (User, UserSession, Poll, Question, QuestionOption, Ballot, Answer, Draw, DrawWinner, SystemSetting), AppDbContext.cs, Migrations/
+  Services/Polls/            THE business layer, static classes (permission check in every function, not in the pages):
+                             PollAccess (owned polls only, by token for the link; StatusOf = Open with a passed ClosesAt is Closed; ResultsVisible), Outcome<T>,
+                             PollService (list/counts/recent, header of the tabs, create with the first question, update, open/close, duplicate, delete (soft), new token, reset, ballots list, take a ballot out, close expired),
+                             QuestionService (Check = the rules of every kind, Save with options kept by id (votes stay; another kind drops the answers), delete, move),
+                             BallotService (the page of the link: Load with the voter's values and the shuffled options; Submit = every field checked against its question, one ballot per voter token),
+                             ResultService (counting per kind, ties, draws, revision for the live update, CSV), DrawService (RandomNumberGenerator, winners stored with their labels),
+                             InviteService (addresses parsed, mails queued through MailService; addresses kept nowhere), VoteEndpoints (/v/{token}/qr.svg|png) + Links (public address)
+  Services/Accounts/          Profiles (own account), UserAdmin (accounts for administrators; the last administrator stays)
+  Services/Mail/MailService  MatSMTP through MailKit, queued in the background; off unless MATSMTP_HOST is set
+  Services/Auth/             CurrentUser, PasswordService, SessionService (sessions in the DB), AccountService, ExternalSignInService (MatIdentity), AccountDataService (GDPR export/erase)
+  Services/                  Ui (icons, logo, state pills, numbers), MenuService, InstanceService (numbers, settings, housekeeping), ListModels (toolbar, pager), Dates (zones, ToUtc/ToFields), Assets
+  MatPlatform/               copy of the shared package (MatDesign 2.4.0; tools/matplatform-copy.js of MatDesign). Never edit here.
+  Platform/                  MatVotePlatform (the description: tiles, settings, actions, consumes, launcher + quick actions, admin widgets), MatVoteIdentityUsers
+  Controls/                  ONE code base per control: <mv-field> (text … choices (cards with an icon), stepper, switch, date/time pickers, show-if), <mv-buttons>, <mv-table>, <mv-tabs>/<mv-tab>
+  Pages/Polls/               Index (list), Edit (tab General; also the creation with the first question; handler Status = start/close/restart from the state bar of every tab), Questions (tab, list),
+                             Question (one question with its option rows), Share (tab Link: link, QR, web share, mail), Results (tab: live partial, draws, CSV, reset), Ballots (tab, list), Present (projector, _LayoutPublic)
+  Pages/Vote/                Index (/v/{token}: the ballot; voter cookie "mv.voter" with the path of the link), Results (/v/{token}/results, as far as the poll allows)
+  Pages/Shared/              _Layout (shell), _LayoutPublic (link and presentation, no menu), _LayoutAuth, _Menu, _PollHead (tabs + state bar), _Results (THE results partial, live), _Toolbar, _Pager, _Empty
+  Pages/ResultsView.cs       the model of _Results (owner or not, the fragment address of the live update, the draw to reveal)
+  Resources/Texts/           the text catalog (en + de): Polls (+ Kind), Questions, Vote, Results (+ Draw, Present, Ballots, Csv), Share (+ Invite), About, Js (for scripts) ...
+  wwwroot/js/poll-edit.js    option rows (add, move, remove, renumber), Web Share button
+  wwwroot/js/vote.js         the ballot: draft on the device (mv.draft.<token>), offline queue (mv.pending.<token>), points left, limit of a multiple choice, local closing time
+  wwwroot/js/results.js      live update (?rev= → 204 or the new partial, MatUi.refresh), offline state, the reveal of a draw, full screen
+  wwwroot/sw.js              service worker: static cache, the pages of a link offline (mv-pages), offline.html; never the live fragment, the QR codes or a POST
+tests/MatVote.Tests          PollTests (business layer on PostgreSQL + rules), PlatformTests/PlatformAppTests, AccountTests, HeadlessInstallTests, TextCatalogTests, IconTests
+```
+
+## Conventions
+
+**Database (PostgreSQL)**: tables PascalCase and singular, key always `Id` BIGINT, every record has `CreateDate/CreateUserId/UpdateDate/UpdateUserId` (filled by `AppDbContext.SaveChanges`),
+`UpdateState` (0 deleted, 1 created, 2 updated) for soft delete (`User`, `Poll`, `Ballot`), a `Token` (uuid) for a security key (`UserSession.Token`, `Poll.Token` = the link,
+`Ballot.Token` = the voter). `Poll.Revision` goes up with every ballot and every change: the live update compares it.
+
+**Anonymity**: a ballot is linked to nothing but the random voter token of a browser (cookie `mv.voter`, path `/v/<token>`, HttpOnly). No account, no address, no IP is stored with it.
+A name is only what a voter types (poll setting `Names`, or to join a draw among the voters). Invitation addresses are used for the mail and kept nowhere. The ballots page shows who
+(name) and when, never what they answered; the CSV export (owner only) lists the answers per ballot.
+
+**Security**: every poll query of the owner goes through `PollAccess` (an administrator has NO access to the polls of others); a poll you may not see answers 404. The link reaches a poll
+only by its token and only as a voter; the results of the link follow `PollAccess.ResultsVisible`. Every answer is checked against its question in `BallotService` (option of this question,
+limits, budget, a full ranking). The CSP forbids inline script and style (bars are toolkit meters with `data-value`; scripts set styles through the CSSOM). CSV cells that a spreadsheet
+would read as a formula get an apostrophe. Draws use `RandomNumberGenerator`.
+
+**UI (MatDesign rules)**: CRUD = list page (toolbar above, table, pager under it, actions left below) + separate edit page (Save, Back, space, Delete); a poll has five **tabs**
+(General, Questions, Link, Results, Ballots) that are pages of their own, with the state bar under them. Icons via `Ui.Icon` (toolkit sprite + `wwwroot/img/app-icons.svg`; a missing name
+fails `IconTests`). Every `td` has `data-label`. The version at the foot of the menu links to `/About`. The pages of the link are phone-first (one column, 44 px targets, 16 px fields).
+
+**Code**: Microsoft C# guidelines, file-scoped namespaces, `.editorconfig`. The business layer is static classes taking the `AppDbContext` and the actor. No database queries in page models or views
+beyond calling the business layer. English identifiers and comments, UI texts only in the catalog.
+
+**Compose files**: no environment variables to set, no placeholders; a stack (`name:`) per file; `docker-compose.yml` (release), `.dev.yml` (nightly + pgAdmin), `.local.yml` (build + pgAdmin, subnet 10.253.71.0/24).
+
+**Git**: commit under the user's name; never add a Claude/Anthropic co-author trailer or a "generated with" line (global rule of the user; it overrides any default). Branches: `main` = release, `dev` =
+development. Versions: release `<major>.<minor>.<build>-<date>`, development `nightly-<build>-<date>`, local `local-<date>` (`Directory.Build.props`; `.github/workflows/build.yml` builds, tests and pushes the image).

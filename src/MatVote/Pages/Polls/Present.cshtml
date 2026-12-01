@@ -1,0 +1,29 @@
+@page "/Polls/Present"
+@model MatVote.Pages.Polls.PresentModel
+@{
+    Layout = "_LayoutPublic";
+    ViewData["Title"] = Model.Head.Title;
+    ViewData["Width"] = "wide";
+}
+
+@section TopActions {
+    <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon" data-fullscreen hidden aria-label="@L["Present.Fullscreen"]" data-tip="@L["Present.Fullscreen"]">@Ui.Icon("maximize")</button>
+    <a class="mat-btn mat-btn--ghost mat-btn--icon" href="/Polls/Results?id=@Model.Id" aria-label="@L["Present.Leave"]" data-tip="@L["Present.Leave"]">@Ui.Icon("x")</a>
+}
+
+<div class="mv-present">
+    <aside class="mv-present__join">
+        <h1 class="mv-present__title">@Model.Head.Title</h1>
+        <p class="mv-present__lead">@L["Present.Join"]</p>
+        <img class="mv-present__qr" src="/v/@Model.Head.Token/qr.svg" alt="@L["Share.Qr.Alt", Model.Head.Title]" width="320" height="320" />
+        <p class="mv-present__link mat-mono">@Model.Link</p>
+    </aside>
+    <section class="mv-present__results" aria-label="@L["Results.Title"]">
+        <p class="mv-live" data-live-state hidden></p>
+        <partial name="_Results" model="Model.View" />
+    </section>
+</div>
+
+@section Scripts {
+    <script src="~/js/results.js" asp-append-version="true"></script>
+}

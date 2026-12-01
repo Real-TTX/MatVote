@@ -1,0 +1,36 @@
+@page "/Polls/Results"
+@model MatVote.Pages.Polls.ResultsModel
+@{
+    ViewData["Title"] = Model.Head.Title;
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Polls.Title"].Value, "/Polls"), (Model.Head.Title, null) };
+    ViewData["ActivePoll"] = Model.Id;
+}
+
+@section TopActions {
+    <a class="mat-btn mat-btn--secondary mat-btn--icon" href="/Polls/Present?id=@Model.Id" aria-label="@L["Present.Title"]" data-tip="@L["Present.Title"]">@Ui.Icon("tv")</a>
+    <a class="mat-btn mat-btn--secondary mat-btn--icon" href="/v/@Model.Head.Token" target="_blank" rel="noopener" aria-label="@L["Polls.OpenLink"]" data-tip="@L["Polls.OpenLink"]">@Ui.Icon("external")</a>
+}
+
+<partial name="_PollHead" model='(Model.Head, "results")' />
+
+@if (Model.View.Results.Ballots == 0 && Model.View.Results.Questions.All(q => q.Question.Kind != QuestionKind.Draw || q.Question.DrawFromVoters))
+{
+    <partial name="_Empty" model="@(new EmptyStateModel("bar-chart", L["Results.Empty.Title"].Value, L[Model.Head.Status == PollStatus.Draft ? "Results.Empty.Draft" : "Results.Empty.Text"].Value, true, $"/Polls/Share?id={Model.Id}", L["Share.Title"].Value))" />
+}
+
+<p class="mv-live" data-live-state hidden></p>
+<partial name="_Results" model="Model.View" />
+
+<form method="post" asp-page-handler="Reset" asp-route-id="@Model.Id">
+    <div class="mat-btn-row">
+        <a class="mat-btn mat-btn--secondary" href="/Polls/Present?id=@Model.Id">@Ui.Icon("tv")<span>@L["Present.Title"]</span></a>
+        <a class="mat-btn mat-btn--secondary" href="/Polls/Results?id=@Model.Id&amp;handler=Csv" download>@Ui.Icon("download")<span>@L["Results.Csv"]</span></a>
+        <a class="mat-btn mat-btn--secondary" href="/Polls">@Ui.Icon("back")<span>@L["Common.Back"]</span></a>
+        <span class="mat-btn-row__spacer"></span>
+        <button type="submit" class="mat-btn mat-btn--danger" disabled="@(Model.View.Results.Ballots == 0)" data-confirm="@L["Results.Reset.Confirm"]" data-confirm-ok="@L["Results.Reset"]">@Ui.Icon("trash")<span>@L["Results.Reset"]</span></button>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/js/results.js" asp-append-version="true"></script>
+}

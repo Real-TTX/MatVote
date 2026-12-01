@@ -1,0 +1,26 @@
+{
+  "Landing.Description": { "en": "MatVote – polls, surveys and random draws through an anonymous link: yes/no questions, a choice of films or games, points, stars, rankings, results live as charts.", "de": "MatVote – Abstimmungen, Umfragen und Zufallsziehungen über einen anonymen Link: Ja/Nein-Fragen, Auswahl von Filmen oder Spielen, Punkte, Sterne, Rangfolgen, Ergebnisse live als Diagramme." },
+  "Landing.Lead": { "en": "Ask, share a link, see the result – <em>anonymous</em>, live, on any device.", "de": "Fragen, Link teilen, Ergebnis sehen – <em>anonym</em>, live, auf jedem Gerät." },
+  "Landing.Register": { "en": "Register for free", "de": "Kostenlos registrieren" },
+  "Landing.Features": { "en": "Features", "de": "Funktionen" },
+  "Landing.Kinds.Title": { "en": "Every kind of vote", "de": "Jede Art von Abstimmung" },
+  "Landing.Kinds.Text": { "en": "Yes/no, one or several options, points to spread, stars, a ranking, free text – one question or a whole form.", "de": "Ja/Nein, eine oder mehrere Optionen, Punkte verteilen, Sterne, eine Rangfolge, Freitext – eine Frage oder ein ganzes Formular." },
+  "Landing.Anonymous.Title": { "en": "Anonymous by link", "de": "Anonym per Link" },
+  "Landing.Anonymous.Text": { "en": "Voters need no account: they open the link or scan the QR code. One vote per device, changeable if you allow it.", "de": "Wer abstimmt, braucht kein Konto: Link öffnen oder QR-Code scannen. Eine Stimme pro Gerät, änderbar, wenn du es erlaubst." },
+  "Landing.Live.Title": { "en": "Results as charts", "de": "Ergebnisse als Diagramme" },
+  "Landing.Live.Text": { "en": "Bars, shares and winners update live – also on the big screen with the presentation mode.", "de": "Balken, Anteile und Gewinner aktualisieren sich live – auch auf der Leinwand im Präsentationsmodus." },
+  "Landing.Draw.Title": { "en": "Draw at random", "de": "Zufällig ziehen" },
+  "Landing.Draw.Text": { "en": "Draw from a list or among everyone who joins, and settle a tie by lot.", "de": "Aus einer Liste oder unter allen Teilnehmenden ziehen, und einen Gleichstand per Los entscheiden." },
+
+  "Errors.Home": { "en": "To the start page", "de": "Zur Startseite" },
+  "Errors.General.Title": { "en": "Something went wrong", "de": "Etwas ist schiefgegangen" },
+  "Errors.General.Text": { "en": "Please try again in a moment.", "de": "Bitte versuche es gleich noch einmal." },
+  "Errors.NotFound.Title": { "en": "Not found", "de": "Nicht gefunden" },
+  "Errors.NotFound.Text": { "en": "This page does not exist, or it belongs to somebody else. A link to a poll stops working when its owner makes a new one.", "de": "Diese Seite gibt es nicht, oder sie gehört jemand anderem. Ein Link zu einer Abstimmung funktioniert nicht mehr, wenn der Eigentümer einen neuen erzeugt." },
+  "Errors.Forbidden.Title": { "en": "No access", "de": "Kein Zugriff" },
+  "Errors.Forbidden.Text": { "en": "You lack the permission for this.", "de": "Dafür fehlt die Berechtigung." },
+  "Errors.BadRequest.Title": { "en": "Invalid request", "de": "Ungültige Anfrage" },
+  "Errors.BadRequest.Text": { "en": "Please reload the page and try again.", "de": "Bitte lade die Seite neu und versuche es noch einmal." },
+  "Errors.TooMany.Title": { "en": "Too many requests", "de": "Zu viele Anfragen" },
+  "Errors.TooMany.Text": { "en": "Please wait a moment.", "de": "Bitte einen Moment warten." }
+}

@@ -1,0 +1,197 @@
+@model ResultsView
+@*
+    The results of a poll: the owner's tab Results, the presentation and the results page of the link use this one partial (and its live update asks for it again:
+    FragmentUrl?rev=<revision> answers 204 while nothing changed). Bars are toolkit meters (the width is data-value, no inline style); every bar also says its value in words.
+    The owner gets the buttons of the draws (a draw of a question, a draw that decides a tie) and sees who is in the pot of a draw among the voters.
+*@
+@{
+    var r = Model.Results;
+    var (statusClass, statusText, statusIcon) = Ui.Status(r.Status);
+}
+<div class="mv-results @(Model.Large ? "mv-results--large" : "")" data-live-results="@Model.FragmentUrl" data-revision="@r.Revision">
+    <div class="mat-stats">
+        <div class="mat-stat mat-stat--accent">
+            @Ui.Icon("check-square", "mat-stat__icon")
+            <span class="mat-stat__label">@L["Results.Ballots"]</span>
+            <span class="mat-stat__value" data-ballot-count>@r.Ballots</span>
+        </div>
+        <div class="mat-stat">
+            @Ui.Icon(statusIcon, "mat-stat__icon")
+            <span class="mat-stat__label">@L["Common.Status"]</span>
+            <span class="mat-stat__value mv-stat-text">@statusText</span>
+        </div>
+        <div class="mat-stat">
+            @Ui.Icon("clock", "mat-stat__icon")
+            <span class="mat-stat__label">@L["Results.LastBallot"]</span>
+            <span class="mat-stat__value mv-stat-text">@(r.LastBallot is { } lastBallot ? Dates.Stamp(lastBallot, Model.Zone) : "–")</span>
+        </div>
+    </div>
+
+    @foreach (var q in r.Questions)
+    {
+        var kind = q.Question.Kind;
+        <section class="mat-card mv-result" id="q@(q.Question.Id)" aria-labelledby="q@(q.Question.Id)-title">
+            <div class="mat-card__head mv-result__head">
+                <h2 class="mat-card__title" id="q@(q.Question.Id)-title">@Ui.Icon(QuestionService.Icon(kind))<span>@q.Question.Text</span></h2>
+                @if (kind != QuestionKind.Draw || q.Question.DrawFromVoters)
+                {
+                    <span class="mv-result__count">@L[kind == QuestionKind.Draw ? (q.Answered == 1 ? "Results.JoinedOne" : "Results.Joined") : "Results.Answered", q.Answered]</span>
+                }
+            </div>
+            <div class="mat-card__body">
+                @if (kind == QuestionKind.YesNo)
+                {
+                    var yes = q.Rows[0];
+                    var no = q.Rows[1];
+                    <div class="mat-meter mat-meter--lg mat-meter--stack mv-yesno-bar" role="img" aria-label="@L["Results.YesNo.Aria", Ui.Percent(yes.Percent), Ui.Percent(no.Percent)]">
+                        <div class="mat-meter__fill" data-value="@Ui.Invariant(yes.Percent)" data-tone="ok"></div>
+                        <div class="mat-meter__fill" data-value="@Ui.Invariant(no.Percent)" data-tone="error"></div>
+                        @if (q.Rows.Count > 2)
+                        {
+                            <div class="mat-meter__fill mv-fill-muted" data-value="@Ui.Invariant(q.Rows[2].Percent)"></div>
+                        }
+                    </div>
+                    <ul class="mv-legend">
+                        @foreach (var row in q.Rows)
+                        {
+                            var tone = row == yes ? "yes" : row == no ? "no" : "abstain";
+                            <li class="mv-legend__item mv-legend__item--@tone"><span class="mv-legend__dot" aria-hidden="true"></span><strong>@row.Label</strong><span>@Ui.Percent(row.Percent) · @L[row.Votes == 1 ? "Results.Vote" : "Results.Votes", row.Votes]</span></li>
+                        }
+                    </ul>
+                    @if (q.Answered > 0)
+                    {
+                        <p class="mv-verdict">@(yes.Votes > no.Votes ? L["Results.YesNo.Yes"] : yes.Votes < no.Votes ? L["Results.YesNo.No"] : L["Results.YesNo.Tie"])</p>
+                    }
+                }
+                else if (kind == QuestionKind.Text)
+                {
+                    @if (q.Texts.Count == 0)
+                    {
+                        <p class="mv-muted">@L["Results.NoAnswers"]</p>
+                    }
+                    else
+                    {
+                        <ul class="mv-texts">
+                            @foreach (var t in q.Texts)
+                            {
+                                <li><p>@t.Text</p><small class="mv-muted">@Dates.Stamp(t.Date, Model.Zone)</small></li>
+                            }
+                        </ul>
+                        @if (q.TextCount > q.Texts.Count)
+                        {
+                            <p class="mat-hint">@L["Results.TextsShown", q.Texts.Count, q.TextCount]</p>
+                        }
+                    }
+                }
+                else if (kind == QuestionKind.Draw)
+                {
+                    var last = q.Draws.FirstOrDefault(d => !d.IsTieBreak);
+                    @if (last is not null)
+                    {
+                        <div class="mv-draw @(Model.RevealDraw == last.Id ? "is-revealing" : "")" data-draw-reveal="@(Model.RevealDraw == last.Id ? "1" : null)" data-pool="@(Model.RevealDraw == last.Id ? System.Text.Json.JsonSerializer.Serialize(q.Pool.Take(60)) : null)">
+                            <p class="mv-draw__label">@L[last.Winners.Count == 1 ? "Draw.Winner" : "Draw.Winners"]</p>
+                            <ol class="mv-draw__winners">
+                                @foreach (var w in last.Winners)
+                                {
+                                    <li class="mv-draw__winner" data-winner>@Ui.Icon("trophy")<span>@w</span></li>
+                                }
+                            </ol>
+                            <p class="mv-muted mv-draw__meta">@L["Draw.Meta", Dates.Stamp(last.Date, Model.Zone), last.PoolSize]</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="mv-muted">@L[q.Question.DrawFromVoters ? "Draw.NotYet.Voters" : "Draw.NotYet.Options", q.Pool.Count]</p>
+                    }
+
+                    @if (Model.Owner)
+                    {
+                        <form method="post" action="/Polls/Results?id=@r.Poll.Id&amp;handler=Draw" class="mat-btn-row mat-btn-row--plain mv-draw__action">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="question" value="@q.Question.Id" />
+                            <button type="submit" class="mat-btn mat-btn--primary" disabled="@(q.Pool.Count == 0)" data-confirm="@(last is null ? null : L["Draw.Again.Confirm"].Value)" data-confirm-ok="@L["Draw.Again"]">
+                                @Ui.Icon("dice")<span>@L[last is null ? "Draw.Now" : "Draw.Again"]</span>
+                            </button>
+                        </form>
+                        @if (q.Pool.Count > 0)
+                        {
+                            <details class="mv-pool">
+                                <summary>@L["Draw.Pool", q.Pool.Count]</summary>
+                                <ul>
+                                    @foreach (var entry in q.Pool)
+                                    {
+                                        <li>@entry</li>
+                                    }
+                                </ul>
+                            </details>
+                        }
+
+                        @if (q.Draws.Count(d => !d.IsTieBreak) > 1)
+                        {
+                            <details class="mv-pool">
+                                <summary>@L["Draw.Earlier", q.Draws.Count(d => !d.IsTieBreak) - 1]</summary>
+                                <ul>
+                                    @foreach (var d in q.Draws.Where(d => !d.IsTieBreak).Skip(1))
+                                    {
+                                        <li>@Dates.Stamp(d.Date, Model.Zone): @string.Join(", ", d.Winners)</li>
+                                    }
+                                </ul>
+                            </details>
+                        }
+                    }
+                }
+                else
+                {
+                    @if (q.Answered == 0)
+                    {
+                        <p class="mv-muted">@L["Results.NoAnswers"]</p>
+                    }
+
+                    <ol class="mv-bars">
+                        @foreach (var row in q.Rows)
+                        {
+                            var value = kind switch
+                            {
+                                QuestionKind.Points => L["Results.Value.Points", Ui.Number(row.Score, 0), Ui.Percent(row.Percent)].Value,
+                                QuestionKind.Rating => row.Votes == 0 ? L["Results.Value.NoRating"].Value : L[row.Votes == 1 ? "Results.Value.RatingOne" : "Results.Value.Rating", Ui.Number(row.Score, 1), q.Question.RatingMax, row.Votes].Value,
+                                QuestionKind.Ranking => L["Results.Value.Ranking", Ui.Number(row.Score, 0), Ui.Number(row.AveragePlace ?? 0, 1)].Value,
+                                _ => L["Results.Value.Votes", row.Votes, Ui.Percent(row.Percent)].Value,
+                            };
+                            <li class="mv-bar @(row.Leading ? "is-leading" : "")">
+                                <div class="mv-bar__head">
+                                    <span class="mv-bar__label">@if (row.Leading) { @Ui.Icon("trophy", "mv-bar__trophy") }<span>@row.Label</span>@if (!string.IsNullOrEmpty(row.Note)) { <small>@row.Note</small> }</span>
+                                    <span class="mv-bar__value">@value</span>
+                                </div>
+                                <div class="mat-meter" role="img" aria-label="@row.Label: @value"><div class="mat-meter__fill" data-value="@Ui.Invariant(row.Bar)"></div></div>
+                            </li>
+                        }
+                    </ol>
+
+                    @if (q.HasTie)
+                    {
+                        var tied = q.Rows.Where(x => x.OptionId is { } id && q.Tied.Contains(id)).Select(x => x.Label);
+                        <div class="mat-alert mat-alert--info mv-tie" role="note">
+                            @Ui.Icon("info")
+                            <div class="mat-alert__body">
+                                <p class="mat-alert__title">@L["Results.Tie", string.Join(", ", tied)]</p>
+                                @if (q.TieBreak is { } tb)
+                                {
+                                    <p>@L["Results.TieBroken", string.Join(", ", tb.Winners), Dates.Stamp(tb.Date, Model.Zone)]</p>
+                                }
+                                @if (Model.Owner)
+                                {
+                                    <form method="post" action="/Polls/Results?id=@r.Poll.Id&amp;handler=Draw" class="mat-alert__actions">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="question" value="@q.Question.Id" />
+                                        <input type="hidden" name="tie" value="true" />
+                                        <button type="submit" class="mat-btn mat-btn--secondary mat-btn--sm">@Ui.Icon("dice")<span>@L[q.TieBreak is null ? "Results.TieBreak" : "Results.TieBreakAgain"]</span></button>
+                                    </form>
+                                }
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        </section>
+    }
+</div>

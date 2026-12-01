@@ -1,0 +1,69 @@
+@inject Assets Toolkit
+@{
+    // The pages of the link (the ballot, the results of a poll) and the presentation: no menu, one column, the language switch at the foot. Width "wide" for the
+    // presentation. The voter is anonymous: nothing on these pages names an account.
+    var title = ViewData["Title"] as string ?? Ui.AppName;
+    var wide = ViewData["Width"] as string == "wide";
+}
+<!DOCTYPE html>
+<html @ClientTexts.RootAttributes() data-app="@Ui.AppId">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f5f4f1" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#151514" media="(prefers-color-scheme: dark)" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <title>@title · @Ui.AppName</title>
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="~/img/favicon-32.png" />
+    <link rel="manifest" href="~/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="~/img/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="@Ui.AppName" />
+    <script src="~/matui/matui.boot.js" asp-append-version="true"></script>
+    <link rel="stylesheet" href="~/matui/matui.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
+</head>
+<body class="mv-public-body">
+    <a class="mat-skip" href="#main">@L["Shell.SkipToContent"]</a>
+    @Html.Raw(Toolkit.Sprite)
+    <header class="mv-public-top">
+        <span class="mv-public-brand">@Ui.Logo("sm")<span>@Ui.AppName</span></span>
+        @* the network: shown only while the device is offline (offline.js); a click tries again *@
+        <button type="button" class="mv-offline" id="mv-offline" hidden>@Ui.Icon("cloud")<span data-offline-text></span></button>
+        @await RenderSectionAsync("TopActions", required: false)
+        <button type="button" class="mat-theme" data-theme-toggle aria-label="@L["Shell.Theme"]" title="@L["Shell.Theme"]">
+            <svg class="mat-icon" data-theme-icon="system" aria-hidden="true" focusable="false"><use href="#mat-i-monitor"></use></svg>
+            <svg class="mat-icon" data-theme-icon="light" aria-hidden="true" focusable="false"><use href="#mat-i-sun"></use></svg>
+            <svg class="mat-icon" data-theme-icon="dark" aria-hidden="true" focusable="false"><use href="#mat-i-moon"></use></svg>
+        </button>
+    </header>
+    <main class="mv-public @(wide ? "mv-public--wide" : "")" id="main">
+        @RenderBody()
+    </main>
+    <footer class="mat-footer mat-footer--plain mv-auth-foot mv-public-foot">
+        <partial name="_LanguageSwitch" />
+        <p class="mat-footer__text">@L["Vote.Footer"] · @Ui.AppName @AppInfo.Version</p>
+    </footer>
+
+    @if (TempData["Flash"] is string flash)
+    {
+        <div data-toast="@flash" data-tone="success" hidden></div>
+    }
+
+    @if (TempData["FlashError"] is string flashError)
+    {
+        <div data-toast="@flashError" data-tone="danger" hidden></div>
+    }
+
+    @ClientTexts.Script()
+    <script src="~/matui/matui.js" asp-append-version="true"></script>
+    <script src="~/js/offline.js" asp-append-version="true"></script>
+    <script src="~/js/pwa.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

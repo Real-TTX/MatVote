@@ -1,0 +1,65 @@
+@page "/Polls"
+@model MatVote.Pages.Polls.IndexModel
+@{
+    ViewData["Title"] = L["Polls.Title"].Value;
+    ViewData["PageSub"] = L["Polls.Sub"].Value;
+}
+
+<div class="mat-list">
+    <partial name="_Toolbar" model="Model.Toolbar" />
+
+    @if (Model.Listing.Rows.Count == 0)
+    {
+        <partial name="_Empty" model="@(new EmptyStateModel("ballot", L[Model.Toolbar.Total == 0 ? "Polls.Empty.Title" : "Polls.NoMatch"].Value, L[Model.Toolbar.Total == 0 ? "Polls.Empty.Text" : "Lists.ChangeTools"].Value, Model.Toolbar.Total == 0, "/Polls/Edit", L["Polls.New"].Value, Model.Toolbar.UrlReset()))" />
+    }
+    else
+    {
+        <mv-table caption="@L["Polls.Title"]">
+            <thead>
+                <tr>
+                    <th scope="col">@L["Polls.Col.Title"]</th>
+                    <th scope="col">@L["Common.Status"]</th>
+                    <th scope="col" class="mat-num">@L["Polls.Col.Ballots"]</th>
+                    <th scope="col" class="mat-num mat-hide-sm">@L["Polls.Col.Questions"]</th>
+                    <th scope="col" class="mat-hide-md">@L["Polls.Col.Changed"]</th>
+                    <th scope="col"><span class="mat-sr-only">@L["Common.Actions"]</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model.Listing.Rows)
+                {
+                    var (cls, text, icon) = Ui.Status(p.Status);
+                    <tr>
+                        <td data-label="@L["Polls.Col.Title"]" class="mat-table__primary">
+                            <a class="mv-name" href="/Polls/Results?id=@p.Id">@Ui.Icon(QuestionService.Icon(p.FirstKind), "mv-kind-icon")<span>@p.Title</span></a>
+                            @if (p.ClosesAt is { } closes && p.Status == PollStatus.Open)
+                            {
+                                <small class="mv-muted mv-block-line">@L["Polls.ClosesOn", Dates.Stamp(closes, Model.Zone)]</small>
+                            }
+                        </td>
+                        <td data-label="@L["Common.Status"]"><span class="@cls">@Ui.Icon(icon)@text</span></td>
+                        <td data-label="@L["Polls.Col.Ballots"]" class="mat-num mat-mono mat-table__keep-label">@p.Ballots</td>
+                        <td data-label="@L["Polls.Col.Questions"]" class="mat-num mat-mono mat-hide-sm">@p.Questions</td>
+                        <td data-label="@L["Polls.Col.Changed"]" class="mat-mono mat-hide-md">@Dates.Stamp(p.UpdateDate, Model.Zone)</td>
+                        <td class="mat-table__cell-actions">
+                            <div class="mat-table__actions">
+                                <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="/Polls/Results?id=@p.Id" aria-label="@L["Polls.ResultsNamed", p.Title]" data-tip="@L["Results.Title"]">@Ui.Icon("bar-chart")</a>
+                                <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="/Polls/Share?id=@p.Id" aria-label="@L["Polls.ShareNamed", p.Title]" data-tip="@L["Share.Title"]">@Ui.Icon("share")</a>
+                                <form method="post" asp-page-handler="Duplicate" asp-route-id="@p.Id">
+                                    <button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" aria-label="@L["Polls.DuplicateNamed", p.Title]" data-tip="@L["Polls.Duplicate"]">@Ui.Icon("copy")</button>
+                                </form>
+                                <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="/Polls/Edit?id=@p.Id" aria-label="@L["Common.EditNamed", p.Title]" data-tip="@L["Common.Edit"]">@Ui.Icon("edit")</a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </mv-table>
+    }
+
+    <partial name="_Pager" model="Model.Pager" />
+
+    <div class="mat-actions">
+        <a class="mat-btn mat-btn--primary" href="/Polls/Edit">@Ui.Icon("plus")<span>@L["Polls.New"]</span></a>
+    </div>
+</div>

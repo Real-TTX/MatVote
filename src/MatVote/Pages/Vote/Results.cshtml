@@ -1,0 +1,36 @@
+@page "/v/{token:guid}/results"
+@model MatVote.Pages.Vote.ResultsModel
+@{
+    Layout = "_LayoutPublic";
+    ViewData["Title"] = Model.Title;
+    var token = Model.Token.ToString("D");
+}
+
+<div class="mv-vote">
+    <header class="mv-vote__head">
+        <h1>@Model.Title</h1>
+        <p class="mv-vote__meta"><span>@Ui.Icon("bar-chart")<span>@L["Results.Title"]</span></span></p>
+    </header>
+
+    @if (Model.View is null)
+    {
+        <div class="mat-card"><div class="mat-card__body mv-vote__state">
+            @Ui.Icon("eye-off", "mv-vote__state-icon")
+            <h2>@L["Vote.ResultsHidden.Title"]</h2>
+            <p>@L["Vote.ResultsHidden"]</p>
+            <a class="mat-btn mat-btn--primary" href="/v/@token">@Ui.Icon("back")<span>@L["Vote.ToBallot"]</span></a>
+        </div></div>
+    }
+    else
+    {
+        <p class="mv-live" data-live-state hidden></p>
+        <partial name="_Results" model="Model.View" />
+        <div class="mat-btn-row">
+            <a class="mat-btn mat-btn--secondary" href="/v/@token">@Ui.Icon("back")<span>@L["Vote.ToBallot"]</span></a>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script src="~/js/results.js" asp-append-version="true"></script>
+}

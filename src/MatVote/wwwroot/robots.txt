@@ -1,0 +1,9 @@
+# MatVote - only the start page is public. Everything else needs an account or the secret link of a poll (and the pages of a link are never indexed).
+User-agent: *
+Allow: /$
+Allow: /llms.txt
+Allow: /favicon.svg
+Allow: /img/
+Disallow: /
+
+# Information for language models: /llms.txt

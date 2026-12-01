@@ -1,0 +1,19 @@
+{
+  "Js.Offline.Badge": { "en": "Offline", "de": "Offline" },
+  "Js.Offline.Now": { "en": "You are offline. Click to try again.", "de": "Du bist offline. Klicke, um es erneut zu versuchen." },
+
+  "Js.Live.Updated": { "en": "Live · updated {0}", "de": "Live · aktualisiert {0}" },
+  "Js.Live.Offline": { "en": "Offline · results of {0}; they update again as soon as the network is back", "de": "Offline · Ergebnisse von {0}; sie aktualisieren sich wieder, sobald das Netz zurück ist" },
+  "Js.Live.Failed": { "en": "The results could not be updated; trying again …", "de": "Die Ergebnisse konnten nicht aktualisiert werden; neuer Versuch …" },
+
+  "Js.Vote.Offline": { "en": "You are offline. Your vote is kept on this device and sent as soon as the network is back.", "de": "Du bist offline. Deine Stimme bleibt auf diesem Gerät und wird gesendet, sobald das Netz zurück ist." },
+  "Js.Vote.Sending": { "en": "Back online – sending your vote …", "de": "Wieder online – deine Stimme wird gesendet …" },
+  "Js.Vote.Restored": { "en": "Your answers from before were restored.", "de": "Deine Antworten von vorhin wurden wiederhergestellt." },
+  "Js.Vote.PointsLeft": { "en": "{0} of {1} points left", "de": "Noch {0} von {1} Punkten" },
+  "Js.Vote.PointsOver": { "en": "{0} points too many (at most {1})", "de": "{0} Punkte zu viel (höchstens {1})" },
+  "Js.Vote.MaxReached": { "en": "You have chosen as many as allowed.", "de": "Du hast so viele gewählt, wie erlaubt sind." },
+
+  "Js.Draw.Drawing": { "en": "Drawing …", "de": "Es wird gezogen …" },
+
+  "Js.Options.Empty": { "en": "At least two options are needed.", "de": "Es werden mindestens zwei Optionen gebraucht." }
+}

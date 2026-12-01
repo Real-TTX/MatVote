@@ -1,0 +1,56 @@
+@model (PollHeader Head, string Tab)
+@inject CurrentUser Me
+@*
+    The head of every page of a poll: the tabs (General, Questions, Link, Results, Ballots: pages of their own) and the state bar with the one button that changes
+    the state (start, close, start again). The button posts to the page General (handler Status) and comes back here.
+*@
+@{
+    var h = Model.Head;
+    var (cls, text, icon) = Ui.Status(h.Status);
+    var back = Context.Request.Path + Context.Request.QueryString;
+}
+<mv-tabs label="@L["Polls.One"]">
+    <mv-tab href="/Polls/Edit?id=@h.Id" active="@(Model.Tab == "general")">@Ui.Icon("settings")<span>@L["Polls.Tab.General"]</span></mv-tab>
+    <mv-tab href="/Polls/Questions?id=@h.Id" active="@(Model.Tab == "questions")">@Ui.Icon("list")<span>@L["Polls.Tab.Questions"]</span><span class="mv-tab-count">@h.Questions</span></mv-tab>
+    <mv-tab href="/Polls/Share?id=@h.Id" active="@(Model.Tab == "share")">@Ui.Icon("share")<span>@L["Polls.Tab.Share"]</span></mv-tab>
+    <mv-tab href="/Polls/Results?id=@h.Id" active="@(Model.Tab == "results")">@Ui.Icon("bar-chart")<span>@L["Polls.Tab.Results"]</span></mv-tab>
+    <mv-tab href="/Polls/Ballots?id=@h.Id" active="@(Model.Tab == "ballots")">@Ui.Icon("check-square")<span>@L["Polls.Tab.Ballots"]</span><span class="mv-tab-count">@h.Ballots</span></mv-tab>
+</mv-tabs>
+
+<div class="mv-statebar">
+    <span class="@cls">@Ui.Icon(icon)@text</span>
+    <span class="mv-statebar__text">
+        @if (h.Status == PollStatus.Draft)
+        {
+            @L["Polls.State.Draft"]
+        }
+        else if (h.Status == PollStatus.Open && h.ClosesAt is { } closes)
+        {
+            @L["Polls.State.OpenUntil", Dates.Stamp(closes, Me.TimeZone)]
+        }
+        else if (h.Status == PollStatus.Open)
+        {
+            @L["Polls.State.Open"]
+        }
+        else
+        {
+            @L["Polls.State.Closed"]
+        }
+    </span>
+    <form method="post" action="/Polls/Edit?id=@h.Id&amp;handler=Status" class="mv-statebar__action">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="back" value="@back" />
+        @if (h.Status == PollStatus.Draft)
+        {
+            <button type="submit" name="to" value="open" class="mat-btn mat-btn--primary mat-btn--sm">@Ui.Icon("play")<span>@L["Polls.Start"]</span></button>
+        }
+        else if (h.Status == PollStatus.Open)
+        {
+            <button type="submit" name="to" value="closed" class="mat-btn mat-btn--secondary mat-btn--sm" data-confirm="@L["Polls.Close.Confirm"]" data-confirm-ok="@L["Polls.Close"]">@Ui.Icon("stop")<span>@L["Polls.Close"]</span></button>
+        }
+        else
+        {
+            <button type="submit" name="to" value="open" class="mat-btn mat-btn--secondary mat-btn--sm">@Ui.Icon("restore")<span>@L["Polls.Reopen"]</span></button>
+        }
+    </form>
+</div>

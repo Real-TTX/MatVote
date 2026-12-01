@@ -1,0 +1,73 @@
+@model (MenuModel Menu, string Area)
+@inject CurrentUser Me
+@*
+    The menus (SHELL-01 .. SHELL-19): one panel per menu of the switcher at the foot (SHELL-15), the one of the page shown.
+    - polls:    the main action first, the lists (all, open, drafts, closed) and the polls changed last
+    - settings: profile, password, my data
+    - admin:    users, connections, system (administrators only)
+    A page names what it belongs to: ViewData["ActivePoll"] (the id of a poll).
+*@
+@{
+    var m = Model.Menu;
+    var path = Context.Request.Path.Value ?? "/";
+    var status = Context.Request.Query["status"].ToString();
+    var active = ViewData["ActivePoll"] as long?;
+
+    bool Under(string prefix) => path.Equals(prefix, StringComparison.OrdinalIgnoreCase) || path.StartsWith(prefix + "/", StringComparison.OrdinalIgnoreCase);
+    string Cls(bool on) => "mat-nav__item" + (on ? " is-active" : string.Empty);
+    string Cur(bool on) => on ? "page" : null!;
+    string Badge(int n) => n > 99 ? "99+" : n.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    var onList = path.Equals("/Polls", StringComparison.OrdinalIgnoreCase);
+}
+<nav class="mat-nav__scroll" aria-label="@L["Shell.Area.Polls"]" data-nav-panel="polls" hidden="@(Model.Area != "polls")">
+    <ul class="mat-nav__list">
+        <li>
+            <a class="mat-nav__item mat-nav__item--primary" href="/Polls/Edit">@Ui.Icon("plus")<span>@L["Polls.New"]</span></a>
+        </li>
+        <li>
+            @{ var all = onList && status.Length == 0; }
+            <a class="@Cls(all)" href="/Polls" aria-current="@Cur(all)">@Ui.Icon("ballot")<span>@L["Polls.All"]</span>@if (m.Counts.All > 0) { <span class="mat-nav__badge mat-nav__badge--plain">@Badge(m.Counts.All)</span> }</a>
+        </li>
+        <li>
+            @{ var open = onList && status == "open"; }
+            <a class="@Cls(open)" href="/Polls?status=open" aria-current="@Cur(open)">@Ui.Icon("play")<span>@L["Polls.Filter.Open"]</span>@if (m.Counts.Open > 0) { <span class="mat-nav__badge">@Badge(m.Counts.Open)</span> }</a>
+        </li>
+        <li>
+            @{ var drafts = onList && status == "draft"; }
+            <a class="@Cls(drafts)" href="/Polls?status=draft" aria-current="@Cur(drafts)">@Ui.Icon("edit")<span>@L["Polls.Filter.Draft"]</span>@if (m.Counts.Drafts > 0) { <span class="mat-nav__badge mat-nav__badge--plain">@Badge(m.Counts.Drafts)</span> }</a>
+        </li>
+        <li>
+            @{ var closed = onList && status == "closed"; }
+            <a class="@Cls(closed)" href="/Polls?status=closed" aria-current="@Cur(closed)">@Ui.Icon("lock")<span>@L["Polls.Filter.Closed"]</span>@if (m.Counts.Closed > 0) { <span class="mat-nav__badge mat-nav__badge--plain">@Badge(m.Counts.Closed)</span> }</a>
+        </li>
+
+        @if (m.Recent.Count > 0)
+        {
+            <li class="mat-nav__group" role="presentation">@L["Menu.Recent"]</li>
+            @foreach (var p in m.Recent)
+            {
+                var (_, statusText, statusIcon) = Ui.Status(p.Status);
+                <li><a class="@Cls(active == p.Id)" href="/Polls/Results?id=@p.Id" aria-current="@Cur(active == p.Id)" title="@statusText">@Ui.Icon(statusIcon, "mv-status-icon mv-status-icon--" + p.Status.ToString().ToLowerInvariant())<span>@p.Title</span></a></li>
+            }
+        }
+    </ul>
+</nav>
+
+<nav class="mat-nav__scroll" aria-label="@L["Settings.Title"]" data-nav-panel="settings" hidden="@(Model.Area != "settings")">
+    <ul class="mat-nav__list">
+        <li><a class="@Cls(path.Equals("/Account", StringComparison.OrdinalIgnoreCase))" href="/Account" aria-current="@Cur(path.Equals("/Account", StringComparison.OrdinalIgnoreCase))">@Ui.Icon("user")<span>@L["Settings.Profile"]</span></a></li>
+        <li><a class="@Cls(Under("/Account/Password"))" href="/Account/Password" aria-current="@Cur(Under("/Account/Password"))">@Ui.Icon("lock")<span>@L["Password.Title"]</span></a></li>
+        <li><a class="@Cls(Under("/Account/Data"))" href="/Account/Data" aria-current="@Cur(Under("/Account/Data"))">@Ui.Icon("database")<span>@L["Data.Title"]</span></a></li>
+    </ul>
+</nav>
+
+@if (Me.IsAdmin)
+{
+    <nav class="mat-nav__scroll" aria-label="@L["Admin.Title"]" data-nav-panel="admin" hidden="@(Model.Area != "admin")">
+        <ul class="mat-nav__list">
+            <li><a class="@Cls(Under("/Admin/Users"))" href="/Admin/Users" aria-current="@Cur(Under("/Admin/Users"))">@Ui.Icon("user-circle")<span>@L["Users.Title"]</span></a></li>
+            <li><a class="@Cls(Under("/Admin/Connections"))" href="/Admin/Connections" aria-current="@Cur(Under("/Admin/Connections"))">@Ui.Icon("plug")<span>@L["Connections.Title"]</span></a></li>
+            <li><a class="@Cls(Under("/Admin/System"))" href="/Admin/System" aria-current="@Cur(Under("/Admin/System"))">@Ui.Icon("server")<span>@L["System.Title"]</span></a></li>
+        </ul>
+    </nav>
+}

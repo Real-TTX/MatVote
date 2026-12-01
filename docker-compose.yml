@@ -1,0 +1,51 @@
+# MatVote - Release (branch main, image :latest)
+#   docker compose up -d        ->  http://localhost:7083
+# The first account that registers is the administrator. No variable is needed: MatVote does its whole job without them.
+# Mattiverse connects the rest by itself (see README); Administration -> Connections shows what is connected.
+name: matvote
+
+services:
+  web:
+    image: ghcr.io/real-ttx/matvote:latest
+    restart: unless-stopped
+    ports:
+      - "7083:7083"
+    volumes:
+      - web-data:/data
+    # Optional, none of them is needed; Mattiverse sets them when it installs MatVote:
+    # environment:
+    #   MAT_API_KEY: ""                    # the key of /api/* (platform contract)
+    #   MAT_PUBLIC_URL: ""                 # https://vote.example.com: public address (links, mails); fixed on Administration -> System while set
+    #   MAT_FRAME_ANCESTORS: ""            # origins that may show MatVote in a frame (Mattiverse)
+    #   MATIDENTITY_AUTHORITY: ""          # https://id.example.com: sign-in through MatIdentity (identity.oidc)
+    #   MATIDENTITY_CLIENT_ID: "matvote"
+    #   MATIDENTITY_CLIENT_SECRET: ""
+    #   MATIDENTITY_INTERNAL_URL: ""       # http://matidentity:2300 inside Docker
+    #   MATSMTP_HOST: ""                   # invitations to a poll through MatSMTP (mail.smtp)
+    #   MATSMTP_PORT: "2025"
+    #   MATSMTP_USERNAME: "matvote"
+    #   MATSMTP_PASSWORD: ""
+    #   MATSMTP_FROM: ""
+    #   MATSMTP_TLS: "none"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: matvote
+      POSTGRES_USER: matvote
+      POSTGRES_PASSWORD: matvote
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U matvote -d matvote"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  web-data:
+  db-data:

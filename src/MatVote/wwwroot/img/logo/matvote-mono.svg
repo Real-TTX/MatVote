@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="MatVote">
+  <g transform="rotate(-7 256 200)">
+    <path fill-rule="evenodd" d="M188 76h136a24 24 0 0 1 24 24v182a24 24 0 0 1-24 24H188a24 24 0 0 1-24-24V100a24 24 0 0 1 24-24zm30 88l-22 22 50 50 82-89-23-21-60 65z"/>
+  </g>
+  <path d="M94 312h324v80a36 36 0 0 1-36 36H130a36 36 0 0 1-36-36z"/>
+  <rect x="74" y="258" width="364" height="34" rx="17"/>
+</svg>

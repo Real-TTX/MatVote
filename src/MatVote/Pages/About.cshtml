@@ -1,0 +1,42 @@
+@page "/About"
+@model MatVote.Pages.AboutModel
+@{
+    ViewData["Title"] = L["About.Title"].Value;
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["About.Title"].Value, null) };
+    ViewData["Width"] = "narrow";
+}
+
+<div class="mat-card">
+    <div class="mat-card__body mv-about">
+        <div class="mv-about__head">
+            @Ui.Logo("lg")
+            <div>
+                <h2>@Ui.AppName</h2>
+                <p>@L["About.Tagline"]</p>
+            </div>
+        </div>
+        <dl class="mv-dl">
+            <dt>@L["About.Version"]</dt><dd class="mat-mono">@AppInfo.Version</dd>
+            <dt>@L["About.Channel"]</dt><dd>@L["About.Channel." + Model.Channel]</dd>
+        </dl>
+    </div>
+</div>
+
+<div class="mat-card">
+    <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("ballot")@L["About.Kinds"]</h2></div>
+    <div class="mat-card__body">
+        <ul class="mv-kinds">
+            @foreach (var kind in QuestionService.Kinds)
+            {
+                <li>@Ui.Icon(QuestionService.Icon(kind))<span><strong>@L["Kind." + kind]</strong> <span class="mv-muted">@L["Kind." + kind + ".Hint"]</span></span></li>
+            }
+        </ul>
+    </div>
+</div>
+
+<div class="mat-card">
+    <div class="mat-card__body">
+        <p>@L["About.Family"]</p>
+        <p class="mv-muted">@L["About.Author"]</p>
+    </div>
+</div>

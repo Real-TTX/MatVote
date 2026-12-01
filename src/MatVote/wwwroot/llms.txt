@@ -1,0 +1,30 @@
+# MatVote
+
+> MatVote is a self-hosted app for polls, surveys and random draws. The owner of a poll asks one or more questions and gives out an anonymous link (or its QR code); people vote without an account, once per device, and the results appear live as charts. It is a Progressive Web App (installable; a ballot that was opened once can be filled in offline and is sent when the network is back).
+
+Everything except the start page needs an account or the secret link of a poll; the pages of a link are not indexed. There is no public API for third parties beyond the platform contract of the Mat family (`/api`, for Mattiverse). The interface is available in English and German.
+
+## Kinds of questions
+
+- Yes / no (optionally abstain)
+- One choice of a list (a film, a game, a date)
+- Several choices (optionally limited)
+- Points: a budget spread over the options
+- Stars for every option
+- Ranking (counted by the Borda count)
+- Free text
+- Random draw: from a list, or among the voters who join; a tie for the first place of another question can be decided by lot
+
+## What an owner can do
+
+- Create a poll with a first question on one page, add more questions, reorder them, start, end and restart the poll, set a closing time.
+- Decide who sees the results (everybody live, after voting, after the end, only the owner) and whether voters give a name.
+- Share the link (copy, share sheet of the device, QR code, presentation mode for a projector, invitations by mail through MatSMTP).
+- Watch the results live, draw winners, take single ballots out, export all ballots as CSV.
+- Sign in locally or through MatIdentity (both optional, set up by Mattiverse).
+
+## Links
+
+- [Start page](/)
+- [Sign in](/Account/Login)
+- [Register](/Account/Register)
