@@ -70,6 +70,12 @@ public enum VoterNames
 
     /// <summary>A name must be given.</summary>
     Required = 2,
+
+    /// <summary>
+    /// A secret ballot with a list of voters: a name must be given, but it goes onto the voter roll of the poll (<see cref="VoterRoll"/>: sorted, without times),
+    /// never onto the ballot. Nobody can tell from MatVote which answers belong to which name, not even the owner.
+    /// </summary>
+    Secret = 3,
 }
 
 /// <summary>What a question asks for, and so how it is answered and counted.</summary>
@@ -336,6 +342,20 @@ public sealed class DrawWinner : Entity
     public long? BallotId { get; set; }
 
     public string Label { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// The voter roll of a secret ballot (<see cref="VoterNames.Secret"/>): the names of everybody who voted, one row per poll, kept sorted. On purpose there is no row
+/// per name, no time per name and no order of arrival: nothing links a name to a ballot. A name is added in the same transaction as a new ballot.
+/// </summary>
+public sealed class VoterRoll : Entity
+{
+    public long PollId { get; set; }
+
+    public Poll? Poll { get; set; }
+
+    /// <summary>The names, sorted alphabetically (a name given twice is listed twice).</summary>
+    public List<string> Names { get; set; } = [];
 }
 
 /// <summary>The few settings of the whole installation (one row, Id 1).</summary>

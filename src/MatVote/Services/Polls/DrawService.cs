@@ -49,7 +49,12 @@ public static class DrawService
                 return Outcome<DrawView>.Denied();
             }
 
-            if (question.DrawFromVoters)
+            if (question.DrawFromVoters && poll.Names == VoterNames.Secret)
+            {
+                // a secret ballot: everybody on the roll is in the pot (no ballot carries a name)
+                pot = result.Pool.Select(n => (n, (long?)null, (long?)null)).ToList();
+            }
+            else if (question.DrawFromVoters)
             {
                 var joined = await db.Answers.AsNoTracking()
                     .Where(a => a.QuestionId == questionId && a.Value == 1 && a.Ballot!.UpdateState != SoftEntity.Deleted && a.Ballot.VoterName != null)

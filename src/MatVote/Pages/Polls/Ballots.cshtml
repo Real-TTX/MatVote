@@ -9,6 +9,41 @@
 
 <partial name="_PollHead" model='(Model.Head, "ballots")' />
 
+@if (Model.Roll is { } roll)
+{
+    @* a secret ballot: the voter roll, A–Z, without times and without the ballots *@
+    <p class="mv-roll-note">@Ui.Icon("lock")<span>@L["Ballots.Roll.Info", Model.Head.Ballots]</span></p>
+    <div class="mat-list">
+        <partial name="_Toolbar" model="Model.Toolbar" />
+
+        @if (roll.Names.Count == 0)
+        {
+            <partial name="_Empty" model="@(new EmptyStateModel("users", L[Model.Toolbar.Total == 0 ? "Ballots.Roll.Empty.Title" : "Ballots.Roll.NoMatch"].Value, L[Model.Toolbar.Total == 0 ? "Ballots.Empty.Text" : "Lists.ChangeTools"].Value, Model.Toolbar.Total == 0, $"/Polls/Share?id={Model.Id}", L["Share.Title"].Value, Model.Toolbar.UrlReset()))" />
+        }
+        else
+        {
+            <mv-table caption="@L["Ballots.Roll.Title"]">
+                <thead>
+                    <tr>
+                        <th scope="col">@L["Ballots.Col.Name"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var name in roll.Names)
+                    {
+                        <tr>
+                            <td data-label="@L["Ballots.Col.Name"]">@name</td>
+                        </tr>
+                    }
+                </tbody>
+            </mv-table>
+        }
+
+        <partial name="_Pager" model="Model.Pager" />
+    </div>
+    return;
+}
+
 <div class="mat-list">
     <partial name="_Toolbar" model="Model.Toolbar" />
 

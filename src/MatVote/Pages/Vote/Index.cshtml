@@ -24,7 +24,7 @@
             {
                 <span>@Ui.Icon("clock")<span>@L["Vote.ClosesAt"] <time datetime="@closes.ToString("o", CultureInfo.InvariantCulture)" data-local-time>@Dates.Stamp(closes, "Europe/Berlin")</time></span></span>
             }
-            <span>@Ui.Icon("eye-off")<span>@L[poll.Names == VoterNames.Anonymous ? "Vote.Anonymous" : "Vote.NamesAsked"]</span></span>
+            <span>@Ui.Icon("eye-off")<span>@L[poll.Names == VoterNames.Anonymous ? "Vote.Anonymous" : v.IsSecret ? "Vote.Secret" : "Vote.NamesAsked"]</span></span>
         </p>
     </header>
 
@@ -96,8 +96,8 @@
             {
                 <div class="mat-card"><div class="mat-card__body mat-form">
                     <mv-field name="VoterName" label="@L["Vote.Name"]" value="@v.Value("VoterName")" maxlength="120" autocomplete="name"
-                              required="@(poll.Names == VoterNames.Required)" optional="@(poll.Names != VoterNames.Required)" msg-required="@L["Vote.Name.Required"]"
-                              hint="@L[poll.Names == VoterNames.Anonymous ? "Vote.Name.DrawOnly" : "Vote.Name.Hint"]" />
+                              required="@(poll.Names is VoterNames.Required or VoterNames.Secret)" optional="@(poll.Names is not (VoterNames.Required or VoterNames.Secret))" msg-required="@L["Vote.Name.Required"]"
+                              hint="@L[poll.Names == VoterNames.Anonymous ? "Vote.Name.DrawOnly" : v.IsSecret ? "Vote.Name.Secret" : "Vote.Name.Hint"]" />
                 </div></div>
             }
 
@@ -220,6 +220,11 @@
                                 case QuestionKind.Text:
                                     <label class="mat-sr-only" for="@field-text">@q.Text</label>
                                     <textarea class="mat-textarea" id="@field-text" name="@field" rows="4" maxlength="2000">@v.Value(field)</textarea>
+                                    break;
+
+                                case QuestionKind.Draw when v.IsSecret:
+                                    @* a secret ballot: everybody on the roll is in the pot, nothing to tick on the ballot *@
+                                    <p class="mv-muted">@L["Vote.Draw.Roll", q.DrawCount]</p>
                                     break;
 
                                 case QuestionKind.Draw:

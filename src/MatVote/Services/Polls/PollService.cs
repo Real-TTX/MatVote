@@ -22,12 +22,18 @@ public sealed record PollInput(string Title, string? Description, ResultVisibili
 public sealed record PollDetail(Poll Poll, PollStatus Status, IReadOnlyList<Question> Questions, int Ballots);
 
 /// <summary>What the head of every page of a poll shows: the tabs and the state (with the button that changes it).</summary>
-public sealed record PollHeader(long Id, string Title, PollStatus Status, int Ballots, int Questions, DateTime? ClosesAt, Guid Token);
+public sealed record PollHeader(long Id, string Title, PollStatus Status, int Ballots, int Questions, DateTime? ClosesAt, Guid Token, VoterNames Names = VoterNames.Anonymous)
+{
+    public bool IsSecret => Names == VoterNames.Secret;
+}
 
 /// <summary>One ballot as the owner sees it in the list of ballots.</summary>
 public sealed record BallotRow(long Id, string? VoterName, DateTime CreateDate, DateTime UpdateDate, int Answers);
 
 public sealed record BallotPage(IReadOnlyList<BallotRow> Rows, int Total, int Matching);
+
+/// <summary>A page of the voter roll of a secret ballot: the names only.</summary>
+public sealed record RollPage(IReadOnlyList<string> Names, int Total, int Matching);
 
 /// <summary>
 /// The polls: list, create (with a first question), change, open and close, copy, delete, the link and the ballots. Every function takes the id of the person and
@@ -129,9 +135,9 @@ public static class PollService
     public static async Task<PollHeader?> HeaderAsync(AppDbContext db, long userId, long pollId, CancellationToken ct = default)
     {
         var row = await PollAccess.Owned(db, userId).Where(p => p.Id == pollId)
-            .Select(p => new { p.Id, p.Title, p.Status, p.ClosesAt, p.Token, Questions = p.Questions.Count, Ballots = db.Ballots.Count(b => b.PollId == p.Id) })
+            .Select(p => new { p.Id, p.Title, p.Status, p.ClosesAt, p.Token, p.Names, Questions = p.Questions.Count, Ballots = db.Ballots.Count(b => b.PollId == p.Id) })
             .FirstOrDefaultAsync(ct);
-        return row is null ? null : new PollHeader(row.Id, row.Title, StatusOf(row.Status, row.ClosesAt, DateTime.UtcNow), row.Ballots, row.Questions, row.ClosesAt, row.Token);
+        return row is null ? null : new PollHeader(row.Id, row.Title, StatusOf(row.Status, row.ClosesAt, DateTime.UtcNow), row.Ballots, row.Questions, row.ClosesAt, row.Token, row.Names);
     }
 
     /// <summary>
@@ -194,6 +200,12 @@ public static class PollService
         if (Check(input) is { } problem)
         {
             return Outcome<Poll>.Fail(problem.Message, problem.Field);
+        }
+
+        // a secret ballot is chosen before the first ballot: names given for the ballots cannot become secret afterwards, the roll cannot become names on ballots
+        if ((input.Names == VoterNames.Secret) != (poll.Names == VoterNames.Secret) && await db.Ballots.IgnoreQueryFilters().AnyAsync(b => b.PollId == pollId, ct))
+        {
+            return Outcome<Poll>.Fail(Text.T("Polls.Names.SecretLocked"), nameof(PollInput.Names));
         }
 
         if (poll.Status == PollStatus.Open && input.ClosesAt is { } closes && closes <= DateTime.UtcNow && closes != poll.ClosesAt)
@@ -335,6 +347,7 @@ public static class PollService
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         await db.Ballots.IgnoreQueryFilters().Where(b => b.PollId == pollId).ExecuteDeleteAsync(ct);
         await db.Draws.Where(d => d.Question!.PollId == pollId).ExecuteDeleteAsync(ct);
+        await db.VoterRolls.Where(r => r.PollId == pollId).ExecuteDeleteAsync(ct);
         poll.Revision++;
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
@@ -365,10 +378,40 @@ public static class PollService
         return new BallotPage(rows, total, matching);
     }
 
-    /// <summary>Takes one ballot out of the results (a test vote, a double one); it is deleted softly.</summary>
+    /// <summary>
+    /// The voter roll of a secret ballot for its owner: the names, searched, A–Z or Z–A, paged (the roll has no times: there is nothing else to sort by).
+    /// <c>null</c> when the poll is not theirs.
+    /// </summary>
+    public static async Task<RollPage?> RollAsync(AppDbContext db, long userId, long pollId, string? search, bool descending, int page, int pageSize, CancellationToken ct = default)
+    {
+        if (!await PollAccess.Owned(db, userId).AnyAsync(p => p.Id == pollId, ct))
+        {
+            return null;
+        }
+
+        var all = await ResultService.RollAsync(db, pollId, ct);
+        IEnumerable<string> names = all;
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            names = names.Where(n => n.Contains(search.Trim(), StringComparison.CurrentCultureIgnoreCase));
+        }
+
+        var matching = names.ToList();
+        if (descending)
+        {
+            matching.Reverse();
+        }
+
+        return new RollPage(matching.Skip((page - 1) * pageSize).Take(pageSize).ToList(), all.Count, matching.Count);
+    }
+
+    /// <summary>
+    /// Takes one ballot out of the results (a test vote, a double one); it is deleted softly. Not in a secret ballot: its name would stay on the roll, and which name
+    /// belongs to it nobody knows (a reset starts the poll again instead).
+    /// </summary>
     public static async Task<bool> DeleteBallotAsync(AppDbContext db, long userId, long pollId, long ballotId, CancellationToken ct = default)
     {
-        if (await PollAccess.FindOwnedAsync(db, userId, pollId, ct) is not { } poll)
+        if (await PollAccess.FindOwnedAsync(db, userId, pollId, ct) is not { } poll || poll.Names == VoterNames.Secret)
         {
             return false;
         }

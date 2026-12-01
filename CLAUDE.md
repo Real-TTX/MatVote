@@ -39,7 +39,7 @@ QRCoder, plain JavaScript, no build step. Docker-first. Web port **7083** (pgAdm
 src/MatVote
   Program.cs                 composition root: services, cookie auth (+ MatIdentity), razor conventions (/Vote anonymous, /Admin admins), rate limits (sign-in; ballots 120/min per address), endpoints
   Infrastructure.cs          HealthCheck (--healthcheck), Database.MigrateWithRetry + SeedAdmin, SecurityHeaders (CSP: no inline script/style), MaintenanceService (every minute: close polls whose time ran out; every 6 h: housekeeping), EmptyStringBinderProvider
-  Data/                      Entities.cs (User, UserSession, Poll, Question, QuestionOption, Ballot, Answer, Draw, DrawWinner, SystemSetting), AppDbContext.cs, Migrations/
+  Data/                      Entities.cs (User, UserSession, Poll, Question, QuestionOption, Ballot, Answer, Draw, DrawWinner, VoterRoll, SystemSetting), AppDbContext.cs, Migrations/
   Services/Polls/            THE business layer, static classes (permission check in every function, not in the pages):
                              PollAccess (owned polls only, by token for the link; StatusOf = Open with a passed ClosesAt is Closed; ResultsVisible), Outcome<T>,
                              PollService (list/counts/recent, header of the tabs, create with the first question, update, open/close, duplicate, delete (soft), new token, reset, ballots list, take a ballot out, close expired),
@@ -74,7 +74,7 @@ tests/MatVote.Tests          PollTests (business layer on PostgreSQL + rules), P
 `Ballot.Token` = the voter). `Poll.Revision` goes up with every ballot and every change: the live update compares it.
 
 **Anonymity**: a ballot is linked to nothing but the random voter token of a browser (cookie `mv.voter`, path `/v/<token>`, HttpOnly). No account, no address, no IP is stored with it.
-A name is only what a voter types (poll setting `Names`, or to join a draw among the voters). Invitation addresses are used for the mail and kept nowhere. The ballots page shows who
+A name is only what a voter types (poll setting `Names`, or to join a draw among the voters). A **secret ballot** (`VoterNames.Secret`, switched only before the first ballot) puts the name onto `VoterRoll` (one row per poll, a sorted `text[]`, added in the same transaction as a new ballot by one upsert, no time and no order per name) and never onto the ballot; its CSV has no name column, single ballots cannot be taken out, a draw among the voters draws from the roll, and the tab Ballots shows the roll instead of the ballots. Limit: old row versions of `VoterRoll` stay in the database files until VACUUM, so somebody with raw access to the files could, in theory, see the order of the names. Invitation addresses are used for the mail and kept nowhere. The ballots page shows who
 (name) and when, never what they answered; the CSV export (owner only) lists the answers per ballot.
 
 **Security**: every poll query of the owner goes through `PollAccess` (an administrator has NO access to the polls of others); a poll you may not see answers 404. The link reaches a poll

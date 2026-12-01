@@ -18,7 +18,7 @@ Everything except the start page needs an account or the secret link of a poll; 
 ## What an owner can do
 
 - Create a poll with a first question on one page, add more questions, reorder them, start, end and restart the poll, set a closing time.
-- Decide who sees the results (everybody live, after voting, after the end, only the owner) and whether voters give a name.
+- Decide who sees the results (everybody live, after voting, after the end, only the owner) and whether voters give a name – also as a secret ballot: a list of who voted, kept apart from the answers.
 - Share the link (copy, share sheet of the device, QR code, presentation mode for a projector, invitations by mail through MatSMTP).
 - Watch the results live, draw winners, take single ballots out, export all ballots as CSV.
 - Sign in locally or through MatIdentity (both optional, set up by Mattiverse).

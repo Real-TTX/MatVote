@@ -23,8 +23,14 @@ public sealed record VoteView(
     /// <summary>Can this voter send a ballot now (a first one, or a changed one)?</summary>
     public bool CanVote => Status == PollStatus.Open && (!HasVoted || Poll.AllowChange);
 
-    /// <summary>Is a name field needed: the poll asks for names, or a draw among the voters needs one from those who join.</summary>
-    public bool AsksName => Poll.Names != VoterNames.Anonymous || Questions.Any(q => q.Question.Kind == QuestionKind.Draw && q.Question.DrawFromVoters);
+    /// <summary>
+    /// Is a name field needed: the poll asks for names, or a draw among the voters needs one from those who join. In a secret ballot the name is asked once, with the
+    /// first ballot (it goes onto the voter roll); a changed ballot asks for none.
+    /// </summary>
+    public bool AsksName => IsSecret ? !HasVoted : Poll.Names != VoterNames.Anonymous || Questions.Any(q => q.Question.Kind == QuestionKind.Draw && q.Question.DrawFromVoters);
+
+    /// <summary>A secret ballot: the name goes onto the voter roll, never onto the ballot.</summary>
+    public bool IsSecret => Poll.Names == VoterNames.Secret;
 
     /// <summary>Is there anything to answer (a poll of only draws among options has nothing)?</summary>
     public bool HasInput => AsksName || Questions.Any(q => q.Question.Kind != QuestionKind.Draw || q.Question.DrawFromVoters);
@@ -177,15 +183,22 @@ public static class BallotService
         {
             errors.Add(new FieldError("VoterName", Text.T("Common.TooLong", NameMax)));
         }
-        else if (name.Length == 0 && poll.Names == VoterNames.Required)
+        else if (name.Length == 0 && (poll.Names == VoterNames.Required || (poll.Names == VoterNames.Secret && ballot is null)))
         {
             errors.Add(new FieldError("VoterName", Text.T("Vote.Name.Required")));
         }
 
+        // a secret ballot: the name goes onto the roll (once, with the first ballot), the ballot stays without it; a draw among the voters draws from the roll
+        var secret = poll.Names == VoterNames.Secret;
         var answers = new List<Answer>();
         var joinedDraw = false;
         foreach (var question in poll.Questions.OrderBy(q => q.Position))
         {
+            if (secret && question.Kind == QuestionKind.Draw)
+            {
+                continue;
+            }
+
             var error = Read(question, submission.Fields, answers, name, ref joinedDraw);
             if (error is not null)
             {
@@ -198,6 +211,7 @@ public static class BallotService
             return new BallotOutcome(false, voterToken, null, errors);
         }
 
+        var first = ballot is null;
         if (ballot is null)
         {
             ballot = new Ballot { PollId = poll.Id, Token = voterToken };
@@ -211,15 +225,37 @@ public static class BallotService
             db.Entry(ballot).State = EntityState.Modified;
         }
 
-        ballot.VoterName = name.Length > 0 && (poll.Names != VoterNames.Anonymous || joinedDraw) ? name : null;
+        ballot.VoterName = !secret && name.Length > 0 && (poll.Names != VoterNames.Anonymous || joinedDraw) ? name : null;
         foreach (var answer in answers)
         {
             ballot.Answers.Add(answer);
         }
 
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
         await db.SaveChangesAsync(ct);
+        if (secret && first)
+        {
+            await AddToRollAsync(db, poll.Id, name, ct);
+        }
+
         await db.Polls.Where(p => p.Id == poll.Id).ExecuteUpdateAsync(s => s.SetProperty(p => p.Revision, p => p.Revision + 1), ct);
+        await tx.CommitAsync(ct);
         return new BallotOutcome(true, voterToken, null, []);
+    }
+
+    /// <summary>
+    /// Puts a name onto the voter roll of a secret ballot, in one statement: the row of the poll is created or its list is extended and sorted again (a row lock, so two
+    /// voters at once lose nothing). The list keeps no time and no order of arrival.
+    /// </summary>
+    private static async Task AddToRollAsync(AppDbContext db, long pollId, string name, CancellationToken ct)
+    {
+        var now = DateTime.UtcNow;
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO "VoterRoll" ("PollId", "Names", "CreateDate", "UpdateDate") VALUES ({pollId}, ARRAY[{name}]::text[], {now}, {now})
+            ON CONFLICT ("PollId") DO UPDATE SET
+                "Names" = (SELECT array_agg(n ORDER BY lower(n), n) FROM unnest("VoterRoll"."Names" || EXCLUDED."Names") AS n),
+                "UpdateDate" = EXCLUDED."UpdateDate"
+            """, ct);
     }
 
     /// <summary>Reads the answer to one question into <paramref name="answers"/>; answers the message when it does not fit.</summary>

@@ -261,6 +261,55 @@ public sealed class PollTests
         Assert.Equal(0, (await ResultService.ForOwnerAsync(t.Db, alice.Id, poll.Id))!.Ballots);
     }
 
+    [DbFact]
+    public async Task A_secret_ballot_keeps_the_names_apart_from_the_answers()
+    {
+        await using var t = await TestDatabase.CreateAsync();
+        var alice = await t.AddUserAsync("Alice");
+        var (poll, q) = await CreateAsync(t.Db, alice.Id, Question(QuestionKind.YesNo), Settings(names: VoterNames.Secret));
+        var draw = (await QuestionService.SaveAsync(t.Db, alice.Id, poll.Id, null, Question(QuestionKind.Draw) with { DrawFromVoters = true })).Value!;
+        var field = BallotService.Field(q.Id);
+        BallotSubmission Vote(string? name, string answer) => new(name, new Dictionary<string, string[]> { [field] = [answer], [BallotService.Field(draw.Id)] = ["1"] });
+
+        // the name is required for the first ballot
+        var nameless = await BallotService.SubmitAsync(t.Db, poll.Token, Guid.NewGuid(), Vote(null, "yes"));
+        Assert.Contains(nameless.Errors, e => e.Field == "VoterName");
+
+        var zoe = Guid.NewGuid();
+        Assert.True((await BallotService.SubmitAsync(t.Db, poll.Token, zoe, Vote("Zoe", "yes"))).Saved);
+        Assert.True((await BallotService.SubmitAsync(t.Db, poll.Token, Guid.NewGuid(), Vote("anna", "no"))).Saved);
+        Assert.True((await BallotService.SubmitAsync(t.Db, poll.Token, Guid.NewGuid(), Vote("Ben", "yes"))).Saved);
+
+        // a changed ballot needs no name and adds none
+        Assert.False((await BallotService.LoadAsync(t.Db, poll.Token, zoe))!.AsksName);
+        Assert.True((await BallotService.SubmitAsync(t.Db, poll.Token, zoe, Vote(null, "no"))).Saved);
+
+        // no ballot carries a name or a draw entry, the roll is sorted and has no times per name
+        Assert.All(await t.Db.Ballots.AsNoTracking().Where(b => b.PollId == poll.Id).ToListAsync(), b => Assert.Null(b.VoterName));
+        Assert.False(await t.Db.Answers.AnyAsync(a => a.QuestionId == draw.Id));
+        Assert.Equal(["anna", "Ben", "Zoe"], await ResultService.RollAsync(t.Db, poll.Id));
+        Assert.Equal(["Zoe", "Ben", "anna"], (await PollService.RollAsync(t.Db, alice.Id, poll.Id, null, descending: true, 1, 50))!.Names);
+        Assert.Null(await PollService.RollAsync(t.Db, (await t.AddUserAsync("Mallory")).Id, poll.Id, null, false, 1, 50));
+
+        var results = await ResultService.ForOwnerAsync(t.Db, alice.Id, poll.Id);
+        Assert.Equal((1, 2), (results!.Questions[0].Rows[0].Votes, results.Questions[0].Rows[1].Votes)); // yes (Ben), no (anna, Zoe)
+        var csv = Encoding.UTF8.GetString(await ResultService.CsvAsync(t.Db, alice.Id, poll.Id) ?? []);
+        Assert.DoesNotContain("Zoe", csv, StringComparison.Ordinal);
+        Assert.DoesNotContain("anna", csv, StringComparison.Ordinal);
+
+        // the draw among the voters draws from the roll
+        var drawn = await DrawService.DrawAsync(t.Db, alice.Id, poll.Id, draw.Id, tieBreak: false);
+        Assert.Contains(drawn.Value!.Winners.Single(), new[] { "anna", "Ben", "Zoe" });
+
+        // no single ballot can be taken out, and the secret ballot is switched only before the first ballot
+        var ballot = await t.Db.Ballots.AsNoTracking().FirstAsync(b => b.PollId == poll.Id);
+        Assert.False(await PollService.DeleteBallotAsync(t.Db, alice.Id, poll.Id, ballot.Id));
+        Assert.Equal(nameof(PollInput.Names), (await PollService.UpdateAsync(t.Db, alice.Id, poll.Id, Settings(names: VoterNames.Required))).Field);
+        Assert.True(await PollService.ResetAsync(t.Db, alice.Id, poll.Id));
+        Assert.Empty(await ResultService.RollAsync(t.Db, poll.Id));
+        Assert.True((await PollService.UpdateAsync(t.Db, alice.Id, poll.Id, Settings(names: VoterNames.Required))).Ok);
+    }
+
     [Theory]
     [InlineData(ResultVisibility.Always, PollStatus.Open, false, true)]
     [InlineData(ResultVisibility.Always, PollStatus.Draft, false, false)]

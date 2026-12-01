@@ -7,8 +7,9 @@ using Microsoft.AspNetCore.Mvc;
 namespace MatVote.Pages.Polls;
 
 /// <summary>
-/// The tab Ballots: the ballots of a poll (the name, if one was given, and when), searched by name, newest or oldest first; one can be taken out of the results
+/// The tab Ballots. Normally the ballots of a poll (the name, if one was given, and when), searched by name, newest or oldest first; one can be taken out of the results
 /// (a test vote, a double one). What a ballot answered is not shown here: the results count it, the CSV export lists it.
+/// In a secret ballot it is the voter roll instead: who voted, A–Z, without times and without any ballot (nothing links a name to answers).
 /// </summary>
 public sealed class BallotsModel(AppDbContext db) : AppPageModel
 {
@@ -19,6 +20,9 @@ public sealed class BallotsModel(AppDbContext db) : AppPageModel
     public PollHeader Head { get; private set; } = null!;
 
     public BallotPage Listing { get; private set; } = new([], 0, 0);
+
+    /// <summary>The voter roll (a secret ballot only).</summary>
+    public RollPage? Roll { get; private set; }
 
     public ToolbarModel Toolbar { get; private set; } = null!;
 
@@ -39,10 +43,37 @@ public sealed class BallotsModel(AppDbContext db) : AppPageModel
 
         Head = head;
         var search = ListQuery.Text(Request, "q");
-        Oldest = ListQuery.Text(Request, "sort") == "oldest";
         var page = ListQuery.Page(Request);
-        Listing = (await PollService.BallotsAsync(db, UserId, Id, search, Oldest, page, PageSize, HttpContext.RequestAborted))!;
         FirstNumber = (page - 1) * PageSize + 1;
+        var keep = new Dictionary<string, string?> { ["id"] = Id.ToString(System.Globalization.CultureInfo.InvariantCulture) };
+
+        if (head.IsSecret)
+        {
+            var descending = ListQuery.Text(Request, "sort") == "za";
+            Roll = (await PollService.RollAsync(db, UserId, Id, search, descending, page, PageSize, HttpContext.RequestAborted))!;
+            Toolbar = new ToolbarModel
+            {
+                Id = "roll",
+                Action = "/Polls/Ballots",
+                Label = Text.T("Ballots.Roll.Title"),
+                Search = search,
+                SearchField = true,
+                SearchPlaceholder = Text.T("Ballots.Search"),
+                SortOptions = [new("az", Text.T("Ballots.Sort.Az")), new("za", Text.T("Ballots.Sort.Za"))],
+                Sort = descending ? "za" : "az",
+                DefaultSort = "az",
+                Total = Roll.Total,
+                Matching = Roll.Matching,
+                Noun = Text.T("Ballots.Roll.Many"),
+                NounOne = Text.T("Ballots.Roll.One"),
+                Keep = keep,
+            };
+            Pager = new PagerModel { Page = page, PageSize = PageSize, Total = Roll.Matching, Url = Toolbar.UrlWithPage };
+            return Page();
+        }
+
+        Oldest = ListQuery.Text(Request, "sort") == "oldest";
+        Listing = (await PollService.BallotsAsync(db, UserId, Id, search, Oldest, page, PageSize, HttpContext.RequestAborted))!;
         Toolbar = new ToolbarModel
         {
             Id = "ballots",
@@ -58,7 +89,7 @@ public sealed class BallotsModel(AppDbContext db) : AppPageModel
             Matching = Listing.Matching,
             Noun = Text.T("Ballots.Many"),
             NounOne = Text.T("Ballots.One"),
-            Keep = new Dictionary<string, string?> { ["id"] = Id.ToString(System.Globalization.CultureInfo.InvariantCulture) },
+            Keep = keep,
         };
         Pager = new PagerModel { Page = page, PageSize = PageSize, Total = Listing.Matching, Url = Toolbar.UrlWithPage };
         return Page();

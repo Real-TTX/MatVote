@@ -92,12 +92,14 @@ public static class ResultService
             .Select(d => new { d.QuestionId, View = new DrawView(d.Id, d.CreateDate, d.PoolSize, d.IsTieBreak, d.Winners.OrderBy(w => w.Position).Select(w => w.Label).ToList()) })
             .ToListAsync(ct);
 
+        // a secret ballot draws among the voters from its roll (the ballots have no names)
+        IReadOnlyList<string>? roll = poll.Names == VoterNames.Secret ? await RollAsync(db, poll.Id, ct) : null;
         var byQuestion = answers.ToLookup(a => a.QuestionId);
         var results = poll.Questions.OrderBy(q => q.Position).Select(q =>
         {
             var rows = byQuestion[q.Id].Where(a => names.ContainsKey(a.BallotId)).ToList();
             var questionDraws = draws.Where(d => d.QuestionId == q.Id).Select(d => d.View).ToList();
-            return Count(q, rows, questionDraws, names);
+            return Count(q, rows, questionDraws, names, roll);
         }).ToList();
 
         return new PollResults(poll, PollAccess.StatusOf(poll, DateTime.UtcNow), ballots.Count, ballots.Count == 0 ? null : ballots.Max(b => b.UpdateDate), results, poll.Revision);
@@ -105,7 +107,11 @@ public static class ResultService
 
     private sealed record Row(long BallotId, long QuestionId, long? OptionId, int? Value, string? Text, DateTime Date);
 
-    private static QuestionResult Count(Question q, List<Row> rows, IReadOnlyList<DrawView> draws, IReadOnlyDictionary<long, string?> names)
+    /// <summary>The voter roll of a secret ballot (sorted names; empty while nobody voted).</summary>
+    public static async Task<IReadOnlyList<string>> RollAsync(AppDbContext db, long pollId, CancellationToken ct = default)
+        => await db.VoterRolls.AsNoTracking().Where(r => r.PollId == pollId).Select(r => r.Names).FirstOrDefaultAsync(ct) ?? [];
+
+    private static QuestionResult Count(Question q, List<Row> rows, IReadOnlyList<DrawView> draws, IReadOnlyDictionary<long, string?> names, IReadOnlyList<string>? roll)
     {
         var answered = rows.Select(r => r.BallotId).Distinct().Count();
         var options = q.Options.OrderBy(o => o.Position).ToList();
@@ -190,7 +196,7 @@ public static class ResultService
             case QuestionKind.Draw:
             {
                 pool = q.DrawFromVoters
-                    ? rows.Where(r => r.Value == 1).Select(r => names.GetValueOrDefault(r.BallotId) ?? "?").ToList()
+                    ? roll ?? rows.Where(r => r.Value == 1).Select(r => names.GetValueOrDefault(r.BallotId) ?? "?").ToList()
                     : options.Select(o => o.Text).ToList();
                 return new QuestionResult(q, q.DrawFromVoters ? pool.Count : 0, [], texts, textCount, [], draws, pool);
             }
@@ -225,7 +231,8 @@ public static class ResultService
 
         var csv = new StringBuilder();
         var head = new List<string> { Text.T("Csv.Ballot"), Text.T("Csv.Date") };
-        if (poll.Names != VoterNames.Anonymous || questions.Any(q => q.Kind == QuestionKind.Draw && q.DrawFromVoters))
+        // a secret ballot has no names on its ballots: no column for them (its roll is not part of the export of the ballots)
+        if (poll.Names != VoterNames.Secret && (poll.Names != VoterNames.Anonymous || questions.Any(q => q.Kind == QuestionKind.Draw && q.DrawFromVoters)))
         {
             head.Add(Text.T("Csv.Name"));
         }

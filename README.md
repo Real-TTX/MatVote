@@ -25,7 +25,7 @@ Ein App-Container und PostgreSQL. Port **7083**.
 
 **Anonym per Link**
 - Wer abstimmt, braucht **kein Konto**: Link öffnen oder **QR-Code** scannen; eine Stimme **pro Gerät** (ein zufälliges Token im Cookie dieser Abstimmung, sonst nichts), änderbar, solange die Abstimmung läuft – wenn erlaubt
-- Namen: **anonym**, **freiwillig** oder **nötig** – der Name ist nur, was jemand eintippt
+- Namen: **anonym**, **freiwillig**, **nötig** oder **geheime Wahl** – der Name ist nur, was jemand eintippt. Bei der geheimen Wahl siehst du, *wer* abgestimmt hat (alphabetische Liste ohne Uhrzeiten), aber die Namen liegen getrennt von den Stimmen: wer was gewählt hat, ist nirgends gespeichert, auch nicht im CSV-Export
 - Wer die Ergebnisse sieht: **alle live**, **nach der Stimmabgabe**, **nach dem Ende** oder **nur ich**
 - **Start / Ende** von Hand oder mit **Endzeitpunkt**; ein **neuer Link** macht den alten ungültig
 - **Verteilen**: kopieren, Teilen-Menü des Geräts, QR-Code (SVG zum Anzeigen, PNG zum Herunterladen), **Einladung per E-Mail** über MatSMTP (die Adressen werden nirgends gespeichert)
