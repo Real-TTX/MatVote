@@ -210,6 +210,9 @@ public sealed class Poll : SoftEntity
     /// <summary>Counts every change of the questions and every ballot: a page that holds an older number knows its results are old.</summary>
     public long Revision { get; set; }
 
+    /// <summary>The header image (<see cref="PollImage"/>): null = none; else a number that changes with every new image (the address of the image carries it, so it can be cached for good).</summary>
+    public long? HeaderImageVersion { get; set; }
+
     public ICollection<Question> Questions { get; set; } = [];
 }
 
@@ -356,6 +359,22 @@ public sealed class VoterRoll : Entity
 
     /// <summary>The names, sorted alphabetically (a name given twice is listed twice).</summary>
     public List<string> Names { get; set; } = [];
+}
+
+/// <summary>
+/// The header image of a poll, shown above its title on the pages of the link and in the presentation. A table of its own, so that no query of a poll carries the
+/// bytes. Only PNG, JPEG and WebP, judged by their content (never by the name or the type the browser sent).
+/// </summary>
+public sealed class PollImage : Entity
+{
+    public long PollId { get; set; }
+
+    public Poll? Poll { get; set; }
+
+    /// <summary>image/png, image/jpeg or image/webp.</summary>
+    public string ContentType { get; set; } = string.Empty;
+
+    public byte[] Data { get; set; } = [];
 }
 
 /// <summary>The few settings of the whole installation (one row, Id 1).</summary>

@@ -30,6 +30,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, Current
 
     public DbSet<VoterRoll> VoterRolls => Set<VoterRoll>();
 
+    public DbSet<PollImage> PollImages => Set<PollImage>();
+
     public DbSet<SystemSetting> SystemSettings => Set<SystemSetting>();
 
     protected override void OnModelCreating(ModelBuilder b)
@@ -124,6 +126,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, Current
             e.HasIndex(x => x.DrawId);
             e.HasOne(x => x.Draw).WithMany(x => x.Winners).HasForeignKey(x => x.DrawId).OnDelete(DeleteBehavior.Cascade);
             e.Property(x => x.Label).HasMaxLength(200);
+        });
+
+        b.Entity<PollImage>(e =>
+        {
+            e.ToTable("PollImage");
+            e.HasIndex(x => x.PollId).IsUnique();
+            e.HasOne(x => x.Poll).WithMany().HasForeignKey(x => x.PollId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(x => x.ContentType).HasMaxLength(32);
         });
 
         b.Entity<VoterRoll>(e =>

@@ -31,23 +31,20 @@
 <body class="mv-public-body">
     <a class="mat-skip" href="#main">@L["Shell.SkipToContent"]</a>
     @Html.Raw(Toolkit.Sprite)
-    <header class="mv-public-top">
-        <span class="mv-public-brand">@Ui.Logo("sm")<span>@Ui.AppName</span></span>
-        @* the network: shown only while the device is offline (offline.js); a click tries again *@
-        <button type="button" class="mv-offline" id="mv-offline" hidden>@Ui.Icon("cloud")<span data-offline-text></span></button>
-        @await RenderSectionAsync("TopActions", required: false)
-        <button type="button" class="mat-theme" data-theme-toggle aria-label="@L["Shell.Theme"]" title="@L["Shell.Theme"]">
-            <svg class="mat-icon" data-theme-icon="system" aria-hidden="true" focusable="false"><use href="#mat-i-monitor"></use></svg>
-            <svg class="mat-icon" data-theme-icon="light" aria-hidden="true" focusable="false"><use href="#mat-i-sun"></use></svg>
-            <svg class="mat-icon" data-theme-icon="dark" aria-hidden="true" focusable="false"><use href="#mat-i-moon"></use></svg>
-        </button>
-    </header>
+    @* the network: shown only while the device is offline (offline.js), in the corner; a click tries again *@
+    <button type="button" class="mv-offline mv-offline--corner" id="mv-offline" hidden>@Ui.Icon("cloud")<span data-offline-text></span></button>
+    @if (IsSectionDefined("TopActions"))
+    {
+        <header class="mv-public-top">@await RenderSectionAsync("TopActions")</header>
+    }
     <main class="mv-public @(wide ? "mv-public--wide" : "")" id="main">
         @RenderBody()
     </main>
+    @* MatVote stays in the background on these pages: its mark at the foot, next to the language and the theme *@
     <footer class="mat-footer mat-footer--plain mv-auth-foot mv-public-foot">
-        <partial name="_LanguageSwitch" />
-        <p class="mat-footer__text">@L["Vote.Footer"] · @Ui.AppName @AppInfo.Version</p>
+        <span class="mv-public-brand">@Ui.Logo("sm")<span>@Ui.AppName</span></span>
+        <partial name="_Prefs" />
+        <p class="mat-footer__text">@L["Vote.Footer"] · @AppInfo.Version</p>
     </footer>
 
     @if (TempData["Flash"] is string flash)

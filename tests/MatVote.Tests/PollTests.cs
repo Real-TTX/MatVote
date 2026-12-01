@@ -310,6 +310,48 @@ public sealed class PollTests
         Assert.True((await PollService.UpdateAsync(t.Db, alice.Id, poll.Id, Settings(names: VoterNames.Required))).Ok);
     }
 
+    private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13];
+
+    [DbFact]
+    public async Task A_header_image_is_set_by_the_owner_served_by_the_link_and_copied_with_the_poll()
+    {
+        await using var t = await TestDatabase.CreateAsync();
+        var alice = await t.AddUserAsync("Alice");
+        var mallory = await t.AddUserAsync("Mallory");
+        var (poll, _) = await CreateAsync(t.Db, alice.Id, Question(QuestionKind.YesNo));
+
+        Assert.True((await PollImageService.SetAsync(t.Db, mallory.Id, poll.Id, Png)).NotAllowed);
+        Assert.Equal("HeaderImage", (await PollImageService.SetAsync(t.Db, alice.Id, poll.Id, "<svg onload=alert(1)>"u8.ToArray())).Field);
+        Assert.Null(await PollImageService.ForLinkAsync(t.Db, poll.Token));
+
+        Assert.True((await PollImageService.SetAsync(t.Db, alice.Id, poll.Id, Png)).Ok);
+        var served = await PollImageService.ForLinkAsync(t.Db, poll.Token);
+        Assert.Equal("image/png", served!.ContentType);
+        var detail = await PollService.GetAsync(t.Db, alice.Id, poll.Id);
+        Assert.StartsWith($"/v/{poll.Token:D}/header?v=", PollImageService.Url(detail!.Poll));
+
+        var copy = await PollService.DuplicateAsync(t.Db, alice.Id, poll.Id, "copy");
+        Assert.NotNull(await PollImageService.ForLinkAsync(t.Db, copy.Value!.Token));
+
+        Assert.False(await PollImageService.RemoveAsync(t.Db, mallory.Id, poll.Id));
+        Assert.True(await PollImageService.RemoveAsync(t.Db, alice.Id, poll.Id));
+        Assert.Null(await PollImageService.ForLinkAsync(t.Db, poll.Token));
+        Assert.Null(PollImageService.Url((await PollService.GetAsync(t.Db, alice.Id, poll.Id))!.Poll));
+    }
+
+    [Fact]
+    public void A_header_image_is_judged_by_its_content()
+    {
+        Assert.Equal("image/png", PollImageService.Sniff(Png));
+        Assert.Equal("image/jpeg", PollImageService.Sniff([0xFF, 0xD8, 0xFF, 0xE0]));
+        Assert.Equal("image/webp", PollImageService.Sniff("RIFF\0\0\0\0WEBPVP8 "u8));
+        Assert.Null(PollImageService.Sniff("<svg xmlns=\"http://www.w3.org/2000/svg\"/>"u8));
+        Assert.Null(PollImageService.Sniff("GIF89a"u8));
+        Assert.NotNull(PollImageService.Check([]));
+        Assert.NotNull(PollImageService.Check(new byte[PollImageService.MaxBytes + 1]));
+        Assert.Null(PollImageService.Check(Png));
+    }
+
     [Theory]
     [InlineData(ResultVisibility.Always, PollStatus.Open, false, true)]
     [InlineData(ResultVisibility.Always, PollStatus.Draft, false, false)]

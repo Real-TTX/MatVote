@@ -22,6 +22,7 @@ Ein App-Container und PostgreSQL. Port **7083**.
 - **Sterne** für jede Option, **Rangfolge** per Ziehen (gezählt nach Borda), **Freitext**
 - **Zufallsziehung**: aus einer Liste („Wer fängt an?“) oder unter allen, die mitmachen (Verlosung mit Namen); ein **Gleichstand** auf Platz 1 einer anderen Frage lässt sich **per Los** entscheiden. Gezogen wird mit dem Zufall des Betriebssystems, jede Ziehung bleibt gespeichert
 - Optionen mit Notiz (Jahr, Link, Detail), **gemischte Reihenfolge** pro Person, eine ganze Liste auf einmal einfügen
+- **Titelbild** (optional), Titel und Beschreibung stehen über den Fragen – auf der Seite des Links, bei den Ergebnissen und in der Präsentation
 
 **Anonym per Link**
 - Wer abstimmt, braucht **kein Konto**: Link öffnen oder **QR-Code** scannen; eine Stimme **pro Gerät** (ein zufälliges Token im Cookie dieser Abstimmung, sonst nichts), änderbar, solange die Abstimmung läuft – wenn erlaubt
@@ -38,7 +39,7 @@ Ein App-Container und PostgreSQL. Port **7083**.
 **Oberfläche**
 - **Deutsch und Englisch**, **hell / dunkel**, Farbschemata; Design von [MatDesign](https://github.com/Real-TTX/MatDesign) (MatUi)
 - **PWA**: installierbar; eine einmal geöffnete Abstimmung lässt sich **offline ausfüllen** – die Stimme wird gesendet, sobald das Netz zurück ist. Antworten bleiben beim Neuladen erhalten (Entwurf auf dem Gerät)
-- **Smartphone** zuerst: große Ziele, keine ungewollte Vergrößerung, Safe Areas für iPhone
+- **Smartphone** zuerst: große Ziele, keine ungewollte Vergrößerung, Safe Areas für iPhone; auf den Seiten des Links steht MatVote nur unten, neben Sprache und Hell/Dunkel
 - **Deine Daten (DSGVO)**: alles als JSON herunterladen und das Konto endgültig löschen. Das erste Konto ist der Administrator
 
 ## Screenshots
@@ -54,6 +55,10 @@ Ein App-Container und PostgreSQL. Port **7083**.
 | Präsentieren | Dunkel |
 |---|---|
 | ![QR-Code und Ergebnisse für den Beamer](docs/images/present.png) | ![Die Ergebnisse im dunklen Design](docs/images/results-dark.png) |
+
+| Abstimmen mit Titelbild (dunkel) |
+|---|
+| ![Die Seite des Links mit Titelbild, dunkel](docs/images/ballot-dark.png) |
 
 | Abstimmen am Smartphone | Ergebnisse am Smartphone | Abstimmungen |
 |---|---|---|

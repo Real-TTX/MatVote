@@ -13,6 +13,10 @@
 
 <div class="mv-present">
     <aside class="mv-present__join">
+        @if (PollImageService.Url(Model.View.Results.Poll) is { } image)
+        {
+            <img class="mv-present__image" src="@image" alt="" />
+        }
         <h1 class="mv-present__title">@Model.Head.Title</h1>
         <p class="mv-present__lead">@L["Present.Join"]</p>
         <img class="mv-present__qr" src="/v/@Model.Head.Token/qr.svg" alt="@L["Share.Qr.Alt", Model.Head.Title]" width="320" height="320" />

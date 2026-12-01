@@ -17,6 +17,11 @@ public sealed class ResultsModel(AppDbContext db) : PageModel
 
     public string Title { get; private set; } = string.Empty;
 
+    /// <summary>The header image of the poll, or null.</summary>
+    public string? HeaderImageUrl { get; private set; }
+
+    public string? Description { get; private set; }
+
     public PollStatus Status { get; private set; }
 
     public async Task<IActionResult> OnGetAsync()
@@ -28,6 +33,8 @@ public sealed class ResultsModel(AppDbContext db) : PageModel
         }
 
         Title = results.Value.Poll.Title;
+        HeaderImageUrl = PollImageService.Url(results.Value.Poll);
+        Description = results.Value.Poll.Description;
         Status = results.Value.Status;
         View = results.Value.Results is { } r ? new ResultsView(r, Owner: false, "Europe/Berlin", $"/v/{Token:D}/results?handler=Fragment") : null;
         return Page();

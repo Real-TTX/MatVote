@@ -14,6 +14,10 @@
 
 <div class="mv-vote" data-vote="@token" data-voted="@(v.HasVoted ? "true" : "false")">
     <header class="mv-vote__head">
+        @if (PollImageService.Url(poll) is { } image)
+        {
+            <img class="mv-vote__image" src="@image" alt="" />
+        }
         <h1>@poll.Title</h1>
         @if (!string.IsNullOrEmpty(poll.Description))
         {

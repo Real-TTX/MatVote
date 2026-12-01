@@ -19,7 +19,7 @@ public static class Links
 }
 
 /// <summary>
-/// The QR code of the link of a poll (<c>/v/&lt;token&gt;/qr.svg</c> to show, <c>qr.png</c> to download). Anyone with the link may have it: it says nothing the link does not;
+/// The QR code of the link of a poll (<c>/v/&lt;token&gt;/qr.svg</c> to show, <c>qr.png</c> to download) and its header image (<c>/v/&lt;token&gt;/header</c>). Anyone with the link may have it: it says nothing the link does not;
 /// a token without a poll answers 404, so this is no QR service for other addresses.
 /// </summary>
 public static class VoteEndpoints
@@ -40,6 +40,19 @@ public static class VoteEndpoints
             http.Response.Headers.CacheControl = "private,max-age=300";
             http.Response.Headers.ContentSecurityPolicy = "default-src 'none'; style-src 'none'";
             return Results.Text(svg, "image/svg+xml");
+        }).AllowAnonymous();
+
+        // the header image of a poll: a raster image judged by its content when it was set (never SVG); cached for good when the address carries its version
+        app.MapGet("/v/{token:guid}/header", async (Guid token, HttpContext http, AppDbContext db) =>
+        {
+            if (await PollImageService.ForLinkAsync(db, token, http.RequestAborted) is not { } image)
+            {
+                return Results.NotFound();
+            }
+
+            http.Response.Headers.CacheControl = http.Request.Query.ContainsKey("v") ? "public,max-age=31536000,immutable" : "no-cache";
+            http.Response.Headers.ContentSecurityPolicy = "default-src 'none'";
+            return Results.File(image.Data, image.ContentType);
         }).AllowAnonymous();
 
         app.MapGet("/v/{token:guid}/qr.png", async (Guid token, HttpContext http, AppDbContext db, InstanceService instance) =>

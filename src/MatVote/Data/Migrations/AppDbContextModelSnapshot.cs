@@ -220,6 +220,9 @@ namespace MatVote.Data.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
+                    b.Property<long?>("HeaderImageVersion")
+                        .HasColumnType("bigint");
+
                     b.Property<int>("Names")
                         .HasColumnType("integer");
 
@@ -263,6 +266,46 @@ namespace MatVote.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("Poll", (string)null);
+                });
+
+            modelBuilder.Entity("MatVote.Data.PollImage", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTime>("CreateDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long?>("CreateUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<long>("PollId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("UpdateDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long?>("UpdateUserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PollId")
+                        .IsUnique();
+
+                    b.ToTable("PollImage", (string)null);
                 });
 
             modelBuilder.Entity("MatVote.Data.Question", b =>
@@ -661,6 +704,17 @@ namespace MatVote.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Owner");
+                });
+
+            modelBuilder.Entity("MatVote.Data.PollImage", b =>
+                {
+                    b.HasOne("MatVote.Data.Poll", "Poll")
+                        .WithMany()
+                        .HasForeignKey("PollId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Poll");
                 });
 
             modelBuilder.Entity("MatVote.Data.Question", b =>

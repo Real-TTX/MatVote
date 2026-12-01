@@ -8,7 +8,15 @@
 
 <div class="mv-vote">
     <header class="mv-vote__head">
+        @if (Model.HeaderImageUrl is { } image)
+        {
+            <img class="mv-vote__image" src="@image" alt="" />
+        }
         <h1>@Model.Title</h1>
+        @if (!string.IsNullOrEmpty(Model.Description))
+        {
+            <p class="mv-vote__desc">@Model.Description</p>
+        }
         <p class="mv-vote__meta"><span>@Ui.Icon("bar-chart")<span>@L["Results.Title"]</span></span></p>
     </header>
 

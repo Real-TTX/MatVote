@@ -21,11 +21,28 @@
     <partial name="_PollHead" model='(h, "general")' />
 }
 
-<form class="mat-form" method="post" novalidate>
+<form class="mat-form" method="post" enctype="multipart/form-data" novalidate>
     <partial name="_FormSummary" model="ViewData.ModelState" />
     <div class="mat-card">
         <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("ballot")@L["Polls.Section.General"]</h2></div>
         <div class="mat-card__body mat-form">
+            @{ var imageError = ViewData.ModelState["HeaderImage"]?.Errors.FirstOrDefault()?.ErrorMessage; }
+            <div class="mat-field @(imageError is null ? "" : "is-invalid")">
+                <label class="mat-label" for="HeaderImage">@L["Polls.Field.Image"] <span class="mat-opt">(@L["Common.Optional"])</span></label>
+                @if (Model.HeaderImageUrl is { } current)
+                {
+                    <img class="mv-header-preview" src="@current" alt="@L["Polls.Field.Image.Current"]" />
+                }
+                <div class="mat-upload" data-upload data-max-size="5MB">
+                    <input class="mat-upload__input" type="file" id="HeaderImage" name="HeaderImage" accept="image/png,image/jpeg,image/webp" aria-describedby="HeaderImage-hint HeaderImage-error" />
+                </div>
+                <span class="mat-hint" id="HeaderImage-hint">@L[Model.HeaderImageUrl is null ? "Polls.Field.Image.Hint" : "Polls.Field.Image.Replace"]</span>
+                <span class="mat-error" id="HeaderImage-error" aria-live="polite">@imageError</span>
+            </div>
+            @if (Model.HeaderImageUrl is not null)
+            {
+                <mv-field name="RemoveHeaderImage" kind="check" label="@L["Polls.Field.Image.Remove"]" value="false" />
+            }
             <mv-field name="Title" label="@L["Polls.Field.Title"]" required value="@Model.Title" maxlength="200" autofocus="@Model.IsNew" placeholder="@L["Polls.Field.Title.Placeholder"]" msg-required="@L["Polls.Title.Required"]" />
             <mv-field name="Description" kind="textarea" label="@L["Polls.Field.Description"]" value="@Model.Description" maxlength="2000" rows="3" optional hint="@L["Polls.Field.Description.Hint"]" />
         </div>

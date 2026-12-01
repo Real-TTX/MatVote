@@ -319,6 +319,7 @@ public static class PollService
 
         db.Polls.Add(copy);
         await db.SaveChangesAsync(ct);
+        await PollImageService.CopyAsync(db, pollId, copy, ct);
         return Outcome<Poll>.Success(copy);
     }
 

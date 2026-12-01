@@ -49,6 +49,14 @@ public sealed class EditModel(AppDbContext db) : AppPageModel
 
     public PollHeader? Head { get; private set; }
 
+    /// <summary>A new header image (optional; PNG, JPEG or WebP, checked by the business layer).</summary>
+    [BindProperty] public IFormFile? HeaderImage { get; set; }
+
+    [BindProperty] public bool RemoveHeaderImage { get; set; }
+
+    /// <summary>The address of the header image the poll has now, or null.</summary>
+    public string? HeaderImageUrl { get; private set; }
+
     public List<Choice> KindChoices { get; } = QuestionService.Kinds
         .Select(k => new Choice(k.ToString(), Text.T("Kind." + k), Text.T("Kind." + k + ".Hint"), Icon: QuestionService.Icon(k))).ToList();
 
@@ -78,6 +86,7 @@ public sealed class EditModel(AppDbContext db) : AppPageModel
         Names = p.Names.ToString();
         AllowChange = p.AllowChange;
         (ClosesDate, ClosesTime) = Dates.ToFields(p.ClosesAt, Me.TimeZone);
+        HeaderImageUrl = PollImageService.Url(p);
         Head = await PollService.HeaderAsync(db, UserId, id, HttpContext.RequestAborted);
         return Page();
     }
@@ -88,6 +97,26 @@ public sealed class EditModel(AppDbContext db) : AppPageModel
         if (input is null)
         {
             return await AgainAsync();
+        }
+
+        // the image is checked before anything is saved, so a wrong file changes nothing
+        byte[]? image = null;
+        if (HeaderImage is { Length: > 0 } file)
+        {
+            if (file.Length > PollImageService.MaxBytes)
+            {
+                ModelState.AddModelError(nameof(HeaderImage), Text.T("Polls.Image.TooLarge", PollImageService.MaxBytes / 1024 / 1024));
+                return await AgainAsync();
+            }
+
+            using var buffer = new MemoryStream();
+            await file.CopyToAsync(buffer, HttpContext.RequestAborted);
+            image = buffer.ToArray();
+            if (PollImageService.Check(image) is { } problem)
+            {
+                ModelState.AddModelError(nameof(HeaderImage), problem);
+                return await AgainAsync();
+            }
         }
 
         if (Id is { } id)
@@ -104,6 +133,7 @@ public sealed class EditModel(AppDbContext db) : AppPageModel
                 return await AgainAsync();
             }
 
+            await SaveImageAsync(id, image);
             Flash(Text.T("Common.Saved"));
             return LocalRedirect($"/Polls/Edit?id={id}");
         }
@@ -118,8 +148,22 @@ public sealed class EditModel(AppDbContext db) : AppPageModel
             return await AgainAsync();
         }
 
-        Flash(Text.T(OpenNow ? "Polls.CreatedOpen" : "Polls.CreatedDraft", created.Value!.Title));
+        await SaveImageAsync(created.Value!.Id, image);
+        Flash(Text.T(OpenNow ? "Polls.CreatedOpen" : "Polls.CreatedDraft", created.Value.Title));
         return LocalRedirect($"/Polls/Share?id={created.Value.Id}");
+    }
+
+    /// <summary>A new header image replaces the old one; without one, the box "remove" removes it.</summary>
+    private async Task SaveImageAsync(long pollId, byte[]? image)
+    {
+        if (image is not null)
+        {
+            await PollImageService.SetAsync(db, UserId, pollId, image, HttpContext.RequestAborted);
+        }
+        else if (RemoveHeaderImage)
+        {
+            await PollImageService.RemoveAsync(db, UserId, pollId, HttpContext.RequestAborted);
+        }
     }
 
     public async Task<IActionResult> OnPostDeleteAsync()
@@ -207,6 +251,8 @@ public sealed class EditModel(AppDbContext db) : AppPageModel
             {
                 return NotFound();
             }
+
+            HeaderImageUrl = (await PollService.GetAsync(db, UserId, id, HttpContext.RequestAborted)) is { } detail ? PollImageService.Url(detail.Poll) : null;
         }
 
         return Page();

@@ -39,14 +39,15 @@ QRCoder, plain JavaScript, no build step. Docker-first. Web port **7083** (pgAdm
 src/MatVote
   Program.cs                 composition root: services, cookie auth (+ MatIdentity), razor conventions (/Vote anonymous, /Admin admins), rate limits (sign-in; ballots 120/min per address), endpoints
   Infrastructure.cs          HealthCheck (--healthcheck), Database.MigrateWithRetry + SeedAdmin, SecurityHeaders (CSP: no inline script/style), MaintenanceService (every minute: close polls whose time ran out; every 6 h: housekeeping), EmptyStringBinderProvider
-  Data/                      Entities.cs (User, UserSession, Poll, Question, QuestionOption, Ballot, Answer, Draw, DrawWinner, VoterRoll, SystemSetting), AppDbContext.cs, Migrations/
+  Data/                      Entities.cs (User, UserSession, Poll, Question, QuestionOption, Ballot, Answer, Draw, DrawWinner, VoterRoll, PollImage, SystemSetting), AppDbContext.cs, Migrations/
   Services/Polls/            THE business layer, static classes (permission check in every function, not in the pages):
                              PollAccess (owned polls only, by token for the link; StatusOf = Open with a passed ClosesAt is Closed; ResultsVisible), Outcome<T>,
                              PollService (list/counts/recent, header of the tabs, create with the first question, update, open/close, duplicate, delete (soft), new token, reset, ballots list, take a ballot out, close expired),
                              QuestionService (Check = the rules of every kind, Save with options kept by id (votes stay; another kind drops the answers), delete, move),
                              BallotService (the page of the link: Load with the voter's values and the shuffled options; Submit = every field checked against its question, one ballot per voter token),
                              ResultService (counting per kind, ties, draws, revision for the live update, CSV), DrawService (RandomNumberGenerator, winners stored with their labels),
-                             InviteService (addresses parsed, mails queued through MailService; addresses kept nowhere), VoteEndpoints (/v/{token}/qr.svg|png) + Links (public address)
+                             InviteService (addresses parsed, mails queued through MailService; addresses kept nowhere), VoteEndpoints (/v/{token}/qr.svg|png, /v/{token}/header) + Links (public address),
+                             PollImageService (the optional header image: PNG/JPEG/WebP by magic bytes, never SVG, 5 MB; a table of its own so no poll query carries bytes; Poll.HeaderImageVersion in the address = cached for good)
   Services/Accounts/          Profiles (own account), UserAdmin (accounts for administrators; the last administrator stays)
   Services/Mail/MailService  MatSMTP through MailKit, queued in the background; off unless MATSMTP_HOST is set
   Services/Auth/             CurrentUser, PasswordService, SessionService (sessions in the DB), AccountService, ExternalSignInService (MatIdentity), AccountDataService (GDPR export/erase)
@@ -57,7 +58,7 @@ src/MatVote
   Pages/Polls/               Index (list), Edit (tab General; also the creation with the first question; handler Status = start/close/restart from the state bar of every tab), Questions (tab, list),
                              Question (one question with its option rows), Share (tab Link: link, QR, web share, mail), Results (tab: live partial, draws, CSV, reset), Ballots (tab, list), Present (projector, _LayoutPublic)
   Pages/Vote/                Index (/v/{token}: the ballot; voter cookie "mv.voter" with the path of the link), Results (/v/{token}/results, as far as the poll allows)
-  Pages/Shared/              _Layout (shell), _LayoutPublic (link and presentation, no menu), _LayoutAuth, _Menu, _PollHead (tabs + state bar), _Results (THE results partial, live), _Toolbar, _Pager, _Empty
+  Pages/Shared/              _Layout (shell), _LayoutPublic (link and presentation, no menu; MatVote only at the foot, the offline badge in the corner), _LayoutAuth, _Prefs (language + theme side by side, at the foot of both), _Menu, _PollHead (tabs + state bar), _Results (THE results partial, live), _Toolbar, _Pager, _Empty
   Pages/ResultsView.cs       the model of _Results (owner or not, the fragment address of the live update, the draw to reveal)
   Resources/Texts/           the text catalog (en + de): Polls (+ Kind), Questions, Vote, Results (+ Draw, Present, Ballots, Csv), Share (+ Invite), About, Js (for scripts) ...
   wwwroot/js/poll-edit.js    option rows (add, move, remove, renumber), Web Share button
