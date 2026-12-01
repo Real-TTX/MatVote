@@ -93,4 +93,7 @@ public static class InviteService
 
         return Outcome<InviteOutcome>.Success(new InviteOutcome(valid.Count, []));
     }
+
+    /// <summary>The note after sending: one invitation in the singular ("1 Einladung ist unterwegs"), more in the plural.</summary>
+    public static string SentNote(int sent) => Text.T(sent == 1 ? "Invite.SentOne" : "Invite.Sent", sent);
 }

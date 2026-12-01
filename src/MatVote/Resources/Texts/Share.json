@@ -24,6 +24,7 @@
   "Invite.Message": { "en": "A few words", "de": "Ein paar Worte" },
   "Invite.Send": { "en": "Send invitations", "de": "Einladungen senden" },
   "Invite.Sent": { "en": "{0} invitations are on their way.", "de": "{0} Einladungen sind unterwegs." },
+  "Invite.SentOne": { "en": "{0} invitation is on its way.", "de": "{0} Einladung ist unterwegs." },
   "Invite.Anonymous": { "en": "Everybody gets the same link: the addresses are kept nowhere, so nobody can tell who voted.", "de": "Alle bekommen denselben Link: die Adressen werden nirgends gespeichert, niemand kann sehen, wer abgestimmt hat." },
   "Invite.NotOpen": { "en": "Start the poll first – invitations go out only for an open poll.", "de": "Starte zuerst die Abstimmung – Einladungen gehen nur für eine laufende Abstimmung raus." },
   "Invite.NoMail": { "en": "Mail is not set up: MatVote sends mail through MatSMTP once Mattiverse connects it (or an administrator sets it under Administration › Connections).", "de": "E-Mail ist nicht eingerichtet: MatVote verschickt E-Mails über MatSMTP, sobald Mattiverse es verbindet (oder ein Administrator es unter Administration › Verbindungen einträgt)." },

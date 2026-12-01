@@ -50,7 +50,7 @@ public sealed class ShareModel(AppDbContext db, InstanceService instance, MailSe
             return Page();
         }
 
-        Flash(Text.T("Invite.Sent", sent.Value!.Sent));
+        Flash(InviteService.SentNote(sent.Value!.Sent));
         return LocalRedirect($"/Polls/Share?id={Id}");
     }
 

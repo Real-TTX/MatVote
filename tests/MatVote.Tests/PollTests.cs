@@ -1,5 +1,6 @@
 using System.Text;
 using MatVote.Data;
+using MatVote.Localization;
 using MatVote.Services.Polls;
 using Microsoft.EntityFrameworkCore;
 
@@ -398,6 +399,15 @@ public sealed class PollTests
         var (valid, invalid) = InviteService.Parse("anna@example.com, ben@example.org;\nanna@example.com\nnot-an-address");
         Assert.Equal(["anna@example.com", "ben@example.org"], valid);
         Assert.Equal(["not-an-address"], invalid);
+    }
+
+    [Fact]
+    public void The_note_after_sending_counts_one_invitation_in_the_singular()
+    {
+        Assert.Equal("1 Einladung ist unterwegs.", Languages.In("de", () => InviteService.SentNote(1)));
+        Assert.Equal("3 Einladungen sind unterwegs.", Languages.In("de", () => InviteService.SentNote(3)));
+        Assert.Equal("1 invitation is on its way.", Languages.In("en", () => InviteService.SentNote(1)));
+        Assert.Equal("3 invitations are on their way.", Languages.In("en", () => InviteService.SentNote(3)));
     }
 
     [Fact]
