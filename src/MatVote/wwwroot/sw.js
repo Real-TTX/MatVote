@@ -3,7 +3,7 @@
    - Pages come from the network. Without one: the last copy of a ballot page (/v/<token>) or of a results page that was opened on this device (so a
      voter can still fill in the ballot offline; vote.js keeps the answers and sends them when the network is back), else the offline page with a button to try again.
    - The live update of the results, the QR codes, the APIs and every POST are never touched. */
-const VERSION = 'matvote-v1';
+const VERSION = 'matvote-v2';
 const PAGES = 'mv-pages';
 const SHELL = ['/offline.html', '/js/offline.js', '/matui/matui.css', '/css/app.css', '/favicon.svg', '/img/icon-192.png', '/img/icon-512.png', '/img/logo/matvote-logo.svg', '/img/logo/matvote-logo-dark.svg', '/manifest.webmanifest'];
 const MAX_PAGES = 20;

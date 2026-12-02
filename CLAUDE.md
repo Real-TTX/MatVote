@@ -13,9 +13,9 @@ Part of the Mat family on **MatPlatform 2.4** (platform contract 2, the Mat app 
 the variables; *Administration → Connections* (`<mat-connections />`) shows them. It **contributes** the launcher MatVote (New poll, Open polls, All polls) and two admin widgets
 (Polls, Active users) to a shell. MatVote works without any of the variables.
 
-Stack: ASP.NET Core on **.NET 10**, C#, **Razor Pages**, EF Core + **PostgreSQL**, the **MatUi** toolkit of the sister project MatDesign (`wwwroot/matui`, 0.12.0, copied: never edit by hand),
+Stack: ASP.NET Core on **.NET 10**, C#, **Razor Pages**, EF Core + **PostgreSQL**, the **MatUi** toolkit of the sister project MatDesign (`wwwroot/matui`, 0.13.0, copied: never edit by hand),
 QRCoder, plain JavaScript, no build step. Docker-first. Web port **7083** (pgAdmin 7090, local Postgres 7091; 7084–7089 belong to MatGit/MatContactHub). UI languages: English and German
-(catalog in `Resources/Texts/*.json`). Accent: magenta `#c2189b` (white text 5.4:1; links in dark mode `#f57ad6`).
+(catalog in `Resources/Texts/*.json`). Accent: magenta `#c2189b` (white text 5.4:1; links in dark mode `#f57ad6`). The look is `airy` (`data-look` on `<html>` in every layout, MatDesign rule COLOR-12).
 
 ## Build / run / test
 
