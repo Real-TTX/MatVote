@@ -1,6 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 152 40" width="152" height="40" role="img" aria-label="MatVote">
-  <rect x="2" y="2" width="36" height="36" rx="8" fill="#C2189B"/>
-  <path d="M7.5 22.5h25v7.5a3.5 3.5 0 0 1-3.5 3.5H11a3.5 3.5 0 0 1-3.5-3.5z" fill="#FFFFFF"/>
-  <path d="M13 12.5l5 5 9.5-10" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <svg x="2" y="2" width="36" height="36" viewBox="16 16 224 224">
+    <defs>
+    <linearGradient id="mk-tile" x1="0" y1="0" x2="0.55" y2="1">
+    <stop offset="0" stop-color="#E75FD1"/>
+    <stop offset="1" stop-color="#A80886"/>
+    </linearGradient>
+    <linearGradient id="mk-paper" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#FFFFFF"/>
+    <stop offset="1" stop-color="#FFE9F6"/>
+    </linearGradient>
+    <filter id="mk-lift" x="-25%" y="-25%" width="150%" height="160%">
+    <feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#490139" flood-opacity="0.4"/>
+    </filter>
+    </defs>
+    <rect x="16" y="16" width="224" height="224" rx="52" fill="url(#mk-tile)"/>
+    <path d="M86 142V62Q86 50 98 50H158Q170 50 170 62V142Z" fill="url(#mk-paper)" filter="url(#mk-lift)"/>
+    <path d="M106 96L120 110L148 80" fill="none" stroke="#85086A" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="44" y="136" width="168" height="18" rx="9" fill="#FFFFFF" fill-opacity="0.72"/>
+    <path d="M58 154H198V188Q198 206 180 206H76Q58 206 58 188Z" fill="#FFFFFF" fill-opacity="0.4"/>
+    <rect x="108" y="172" width="40" height="10" rx="5" fill="#FFFFFF" fill-opacity="0.72"/>
+  </svg>
   <text x="46" y="28.5" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="22" font-weight="700" letter-spacing="-0.4" fill="#F3F1EC">Mat<tspan fill="#F57AD6">Vote</tspan></text>
 </svg>
