@@ -25,7 +25,7 @@ QRCoder, plain JavaScript, no build step. Docker-first. Web port **7083** (pgAdm
   Without the variable those tests are skipped. `TextCatalogTests` checks that every text key of the code exists in English and German; `IconTests` that every `Ui.Icon` name is in a sprite.
   The UI culture of the machine may be German: never compare a test with an English text of the catalog unless it sets the language (`Languages.In`).
 - **Run / test the app: always rebuild the container** (`./scripts/redeploy.ps1`, `-Clean` for empty volumes). CSS, JS and cshtml are baked into the image.
-- **Real tests are end to end in a browser** (Playwright with the installed Edge, see the `screenshots` skill): register `admin@example.com` / `Start12345`, create a poll with every kind,
+- **Real tests are end to end in a browser** (Playwright's own headless shell, see the `screenshots` skill): register `admin@example.com` / `Start12345`, create a poll with every kind,
   vote from several browser contexts (each has its own voter cookie), one a phone (390 px), look at results, draw, present, dark mode; collect console errors (the CSP shows up there).
   The stars of MatUi take a click by position (click the `.mat-rating__stars` at x = (value − ½) / max), not a click on the hidden radio. Scroll to the top before a full-page screenshot
   (a fixed element is otherwise drawn relative to the scroll position).
