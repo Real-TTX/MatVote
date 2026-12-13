@@ -41,10 +41,12 @@
         @RenderBody()
     </main>
     @* MatVote stays in the background on these pages: its mark at the foot, next to the language and the theme *@
-    <footer class="mat-footer mat-footer--plain mv-auth-foot mv-public-foot">
-        <span class="mv-public-brand">@Ui.Logo("sm")<span>@Ui.AppName</span></span>
-        <partial name="_Prefs" />
-        <p class="mat-footer__text">@L["Vote.Footer"] · @AppInfo.Version</p>
+    <footer class="mat-footer mat-footer--plain mv-public-foot">
+        <div class="mv-public-foot__row">
+            <span class="mv-public-brand" title="@Ui.AppName @AppInfo.Version">@Ui.Logo("sm")<span>@Ui.AppName</span></span>
+            <partial name="_Prefs" />
+        </div>
+        <p class="mat-footer__text">@L["Vote.Footer"]</p>
     </footer>
 
     @if (TempData["Flash"] is string flash)

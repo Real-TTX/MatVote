@@ -59,17 +59,19 @@ src/MatVote
                              <mv-buttons> (sticky), <mv-table>, <mv-tabs>/<mv-tab>
   Pages/Polls/               Index (list), Edit (tab General; also the creation with the first question; handler Status = start/close/restart from the state bar of every tab), Questions (tab, list),
                              Question (one question with its option rows), Share (tab Link: link, QR, web share, mail), Results (tab: live partial, draws, CSV, reset), Ballots (tab, list), Present (projector, _LayoutPublic)
-  Pages/Vote/                Index (/v/{token}: the ballot; voter cookie "mv.voter" with the path of the link), Results (/v/{token}/results, as far as the poll allows)
+  Pages/Vote/                Index (/v/{token}: the ballot ("Question 3 of 8" + the kind's hint above every title, a sticky bar with progress and send, errors listed at the top and under each title),
+                             after voting a thank-you _StateCard instead of the ballot (?change=true opens it again where a change is allowed, never for a secret ballot), closed/draft as _StateCard,
+                             a draw shows its winners in its own question; voter cookie "mv.voter" with the path of the link), Results (/v/{token}/results, as far as the poll allows; "Your choice" = ResultsView.Mine, "Vote now" for who has not voted)
   Pages/Shared/              _Layout (shell), _LayoutPublic (link and presentation, no menu; MatVote only at the foot, the offline badge in the corner), _LayoutAuth, _Prefs (language + theme side by side, at the foot of both), _Menu, _PollHead (tabs + state bar),
                              _PollTopActions (present + open the link, top bar of every tab), _Results (THE results partial, live), _Toolbar, _Pager, _Empty, _StateCard (a state instead of content: icon tile, title, text, actions)
   wwwroot/css/app.css        the accent + the mv- patterns, in 16 banner sections with an owner each (1 tokens, 2 patterns: icon tile/line, surface, eyebrow, facts, state card, form column, date/count, 3 canvas, 4 shell, 5 poll head ...)
-  Pages/ResultsView.cs       the model of _Results (owner or not, the fragment address of the live update, the draw to reveal, the projector (Large); Final, Empty; "At a glance" (Summary), ranking places, the line under a draw)
+  Pages/ResultsView.cs       the model of _Results (owner or not, the fragment address of the live update, the draw to reveal, the projector (Large); Final, Empty; "At a glance" (Summary), ranking places, the line under a draw; VoterChoice = what this voter chose, for "Your choice")
   Resources/Texts/           the text catalog (en + de): Polls (+ Kind), Questions, Vote, Results (+ Draw, Present, Ballots, Csv), Share (+ Invite), About, Js (for scripts) ...
   wwwroot/js/poll-edit.js    option rows (add, move, remove, renumber), Web Share button
-  wwwroot/js/vote.js         the ballot: draft on the device (mv.draft.<token>), offline queue (mv.pending.<token>), points left, limit of a multiple choice, local closing time
+  wwwroot/js/vote.js         the ballot: draft on the device (mv.draft.<token>), offline queue (mv.pending.<token>), progress of the bar, points left (pill + meter), limit of a multiple choice ("2 of 3 chosen"), first error focused, local closing time
   wwwroot/js/results.js      live update (?rev= → 204 or the new partial, MatUi.refresh; data-final = the final result, it stops), offline state, the reveal of a draw (rows land one by one; on the projector also a draw that comes with the live update), full screen, slides of the projector (all / one by one, arrow keys, mv.present.mode)
   wwwroot/sw.js              service worker: static cache, the pages of a link offline (mv-pages), offline.html; never the live fragment, the QR codes or a POST
-tests/MatVote.Tests          PollTests (business layer on PostgreSQL + rules), PlatformTests/PlatformAppTests, AccountTests, HeadlessInstallTests, TextCatalogTests, IconTests, UiTests (Ui/Dates helpers, mv-field/mv-buttons attributes)
+tests/MatVote.Tests          PollTests (business layer on PostgreSQL + rules), PlatformTests/PlatformAppTests, AccountTests, HeadlessInstallTests, TextCatalogTests, IconTests, UiTests (Ui/Dates helpers, mv-field/mv-buttons attributes), ResultsViewTests (at a glance, places, draw line), BallotViewTests (short link, answered questions, hints/progress of the ballot, "Your choice")
 ```
 
 ## Conventions

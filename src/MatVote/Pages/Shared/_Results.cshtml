@@ -14,6 +14,7 @@
     var voter = !Model.Owner && !Model.Large;
     var textsShown = 6;
     var number = 0;
+    var mine = Model.Owner || Model.Large ? null : Model.Mine;
 }
 <div class="mv-results @(Model.Large ? "mv-results--large" : "")" data-live-results="@Model.FragmentUrl" data-revision="@r.Revision" data-final="@(final ? "true" : "false")" data-ballots="@r.Ballots">
     @if (voter)
@@ -146,7 +147,7 @@
                             @foreach (var row in q.Rows)
                             {
                                 var tone = row == yes ? "yes" : row == no ? "no" : "abstain";
-                                <li class="mv-legend__item mv-legend__item--@tone"><span class="mv-legend__dot" aria-hidden="true"></span><strong>@row.Label</strong><span>@Ui.Percent(row.Percent) · @Ui.Count(row.Votes, "Results.Votes")</span></li>
+                                <li class="mv-legend__item mv-legend__item--@tone"><span class="mv-legend__dot" aria-hidden="true"></span><strong>@row.Label</strong><span>@Ui.Percent(row.Percent) · @Ui.Count(row.Votes, "Results.Votes")</span>@if (mine?.Said(q.Question.Id, tone) == true) { <span class="mat-pill mat-pill--plain mv-mine">@Ui.Icon("check")@L["Results.Mine"]</span> }</li>
                             }
                         </ul>
                         @if (q.Answered > 0)
@@ -280,6 +281,18 @@
                             {
                                 var row = q.Rows[i];
                                 var isDecided = decided.Contains(row.Label);
+                                string? myMark = null;
+                                if (mine is not null && row.OptionId is { } optionId)
+                                {
+                                    myMark = kind switch
+                                    {
+                                        QuestionKind.SingleChoice or QuestionKind.MultipleChoice => mine.Picked(q.Question.Id, optionId) ? L["Results.Mine"].Value : null,
+                                        QuestionKind.Points => mine.Value(q.Question.Id, optionId) is { } pts ? L["Results.Mine.Value", pts].Value : null,
+                                        QuestionKind.Rating => mine.Value(q.Question.Id, optionId) is { } stars ? L["Results.Mine.Value", stars + " ★"].Value : null,
+                                        QuestionKind.Ranking => mine.Place(q.Question.Id, optionId) is { } place ? L["Results.Mine.Place", place].Value : null,
+                                        _ => null,
+                                    };
+                                }
                                 var (main, sub) = kind switch
                                 {
                                     QuestionKind.Points => (Ui.Percent(row.Percent), Ui.Count((int)Math.Round(row.Score), "Results.Value.Points")),
@@ -293,7 +306,7 @@
                                         {
                                             <span class="mv-place @(places[i] == 1 ? "is-first" : "")">@places[i]</span>
                                         }
-                                        <span class="mv-bar__label">@if (row.Leading) { @Ui.Icon("trophy", "mv-bar__trophy") }<span>@row.Label</span>@if (!string.IsNullOrEmpty(row.Note)) { <small>@row.Note</small> }</span>
+                                        <span class="mv-bar__label">@if (row.Leading) { @Ui.Icon("trophy", "mv-bar__trophy") }<span>@row.Label</span>@if (myMark is not null) { <span class="mat-pill mat-pill--plain mv-mine">@Ui.Icon("check")@myMark</span> }@if (!string.IsNullOrEmpty(row.Note)) { <small>@row.Note</small> }</span>
                                         <span class="mv-bar__value">
                                             @if (kind == QuestionKind.Rating && row.Votes > 0)
                                             {

@@ -9,9 +9,10 @@ namespace MatVote.Pages;
 /// <summary>
 /// What the one partial of the results (<c>_Results</c>) needs: the results, whether the owner looks (then the draws, the tie-breaks and the names of a draw are offered),
 /// the time zone of the dates, the address it asks again for the live update, the draw that was just made (it is revealed with a short animation), and whether it is the
-/// presentation (<see cref="Large"/>).
+/// presentation (<see cref="Large"/>), and what this voter chose (<see cref="Mine"/>: only on the results page of the link, for the voter's own browser; never the owner's
+/// tab or the projector) – "Your choice" beside the options.
 /// </summary>
-public sealed record ResultsView(PollResults Results, bool Owner, string Zone, string? FragmentUrl, long? RevealDraw = null, bool Large = false)
+public sealed record ResultsView(PollResults Results, bool Owner, string Zone, string? FragmentUrl, long? RevealDraw = null, bool Large = false, VoterChoice? Mine = null)
 {
     /// <summary>The poll is closed: the results are final (no live update any more).</summary>
     public bool Final => Results.Status == PollStatus.Closed;
@@ -106,6 +107,36 @@ public sealed record ResultsView(PollResults Results, bool Owner, string Zone, s
         QuestionKind.Ranking => Text.T("Results.Value.Place", Ui.Number(row.AveragePlace ?? 0, 1)),
         _ => Ui.Percent(row.Percent),
     };
+}
+
+/// <summary>
+/// What one voter chose, read from their own ballot (<see cref="BallotService.LoadAsync"/>, the form fields by name): the results page of the link marks it.
+/// </summary>
+public sealed record VoterChoice(IReadOnlyDictionary<string, string[]> Values)
+{
+    /// <summary>The choice of a voter who has voted; null for anybody else.</summary>
+    public static VoterChoice? From(VoteView? view) => view is { HasVoted: true } ? new VoterChoice(view.Values) : null;
+
+    private string[] Of(string field) => Values.TryGetValue(field, out var v) ? v : [];
+
+    private static string Key(long id) => id.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>A choice question: this option was chosen.</summary>
+    public bool Picked(long questionId, long optionId) => Of(BallotService.Field(questionId)).Contains(Key(optionId));
+
+    /// <summary>A yes/no question: the answer was this one ("yes", "no", "abstain").</summary>
+    public bool Said(long questionId, string answer) => Of(BallotService.Field(questionId)).Contains(answer);
+
+    /// <summary>Points or stars given to an option (null for none).</summary>
+    public int? Value(long questionId, long optionId)
+        => int.TryParse(Of(BallotService.Field(questionId, optionId)).FirstOrDefault(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) && n > 0 ? n : null;
+
+    /// <summary>The place a ranking gave an option (1 = first; null when it was not ranked).</summary>
+    public int? Place(long questionId, long optionId)
+    {
+        var index = Array.IndexOf(Of(BallotService.Field(questionId)), Key(optionId));
+        return index < 0 ? null : index + 1;
+    }
 }
 
 /// <summary>A line of "At a glance": the outcome in words, the value of the leader, whether it is a tie, whether there is nothing yet (shown muted), whether it names no winner (Plain: the number of text answers, no trophy).</summary>

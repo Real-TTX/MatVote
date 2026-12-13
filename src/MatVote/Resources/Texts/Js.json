@@ -10,9 +10,12 @@
   "Js.Vote.Offline": { "en": "You are offline. Your vote is kept on this device and sent as soon as the network is back.", "de": "Du bist offline. Deine Stimme bleibt auf diesem Gerät und wird gesendet, sobald das Netz zurück ist." },
   "Js.Vote.Sending": { "en": "Back online – sending your vote …", "de": "Wieder online – deine Stimme wird gesendet …" },
   "Js.Vote.Restored": { "en": "Your answers from before were restored.", "de": "Deine Antworten von vorhin wurden wiederhergestellt." },
-  "Js.Vote.PointsLeft": { "en": "{0} of {1} points left", "de": "Noch {0} von {1} Punkten" },
-  "Js.Vote.PointsOver": { "en": "{0} points too many (at most {1})", "de": "{0} Punkte zu viel (höchstens {1})" },
-  "Js.Vote.MaxReached": { "en": "You have chosen as many as allowed.", "de": "Du hast so viele gewählt, wie erlaubt sind." },
+  "Js.Vote.PointsLeft": { "en": "{0} points left", "de": "Noch {0} Punkte" },
+  "Js.Vote.PointsOver": { "en": "{0} too many", "de": "{0} zu viel" },
+  "Js.Vote.PointsDone": { "en": "All {0} spread", "de": "Alle {0} verteilt" },
+  "Js.Vote.Chosen": { "en": "{0} of {1} chosen", "de": "{0} von {1} gewählt" },
+  "Js.Vote.Progress": { "en": "{0} of {1} answered", "de": "{0} von {1} beantwortet" },
+  "Js.Vote.ProgressDone": { "en": "All answered – ready to send", "de": "Alles beantwortet – bereit zum Absenden" },
 
   "Js.Draw.Spinning": { "en": "Drawing …", "de": "Wird gezogen …" },
 

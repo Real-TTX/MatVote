@@ -1,15 +1,86 @@
 @page "/v/{token:guid}"
 @model MatVote.Pages.Vote.IndexModel
 @using System.Globalization
+@using Microsoft.AspNetCore.Html
+@*
+    The page of the link, phone first. The head (image, title, a row of facts), then one of: the ballot (a card per question, "Question 3 of 8" above each title,
+    a sticky bar with the progress and the button), the thank-you card after voting, or the card of a poll that is closed or has not started.
+    A draw shows its winners inside its own question (and in the thank-you card).
+*@
 @{
     Layout = "_LayoutPublic";
     var v = Model.View;
     var poll = v.Poll;
     ViewData["Title"] = poll.Title;
-    var showForm = v.CanVote && v.HasInput && Model.Problem is null;
     var token = Model.Token.ToString("D");
+    var zone = "Europe/Berlin";
+    var total = v.Questions.Count;
     string Id(long x) => x.ToString(CultureInfo.InvariantCulture);
     string? ErrorOf(string field) => ViewData.ModelState[field]?.Errors.FirstOrDefault()?.ErrorMessage;
+    var drawVoters = v.Questions.Where(q => q.Question.Kind == QuestionKind.Draw && q.Question.DrawFromVoters).ToList();
+    // names asked only for a draw among the voters (one draw): the name field sits in that draw, under "I join"
+    var nameInDraw = v.AsksName && !v.IsSecret && poll.Names == VoterNames.Anonymous && drawVoters.Count == 1;
+    var joined = drawVoters.Count > 0 && (v.IsSecret || drawVoters.Any(q => v.Has(BallotService.Field(q.Question.Id), "1")));
+    var drawn = v.Questions.Where(q => q.Question.Kind == QuestionKind.Draw && q.LastDraw.Count > 0).ToList();
+    var (privacyKey, privacyIcon, privacyTip) = poll.Names switch
+    {
+        VoterNames.Anonymous => ("Vote.Anonymous", "eye-off", "Vote.Anonymous.Tip"),
+        VoterNames.Secret => ("Vote.Secret", "lock", "Vote.Secret.Tip"),
+        _ => ("Vote.NamesAsked", "eye-off", "Vote.NamesAsked.Tip"),
+    };
+    var (answered, counted) = IndexModel.Progress(v);
+    var percent = counted == 0 ? 0 : answered * 100 / counted;
+
+    // the lines under the title of a state card: in the pot of a draw, the winners of the draws
+    Func<object?, IHtmlContent> extra = @<div class="mv-state__extra">
+        @if (joined && v.HasVoted)
+        {
+            <p class="mv-icon-line">@Ui.Icon("dice")<span>@L["Vote.Done.InPot"]</span></p>
+        }
+        @foreach (var q in drawn)
+        {
+            <p class="mv-icon-line">@Ui.Icon("trophy")<span>@(drawn.Count == 1 ? L["Vote.Done.DrawnOne", string.Join(", ", q.LastDraw)] : L["Vote.Done.Drawn", q.Question.Text, string.Join(", ", q.LastDraw)])</span></p>
+        }
+    </div>;
+    var hasExtra = (joined && v.HasVoted) || drawn.Count > 0;
+    var results = v.ResultsVisible ? new StateAction(L["Vote.SeeResults"].Value, $"/v/{token}/results", "bar-chart", true) : null;
+}
+
+@functions {
+    // a draw among the options: nothing to answer; the candidates, and once drawn the winners
+    private void DrawOptions(VoteQuestion vq, int number, int total)
+    {
+        var q = vq.Question;
+        <section class="mat-card mv-question mv-question--draw" id="@BallotService.Field(q.Id)">
+            <div class="mat-card__body"><div class="mv-question__set">
+                <h2 class="mv-question__title">
+                    <span class="mv-eyebrow mv-question__eyebrow"><strong>@Text.T("Vote.Question.Of", number, total)</strong> · <span>@IndexModel.Hint(q)</span></span>
+                    <span class="mv-question__text">@q.Text</span>
+                </h2>
+                @if (!string.IsNullOrEmpty(q.Description)) { <p class="mv-question__desc">@q.Description</p> }
+                @if (vq.LastDraw.Count > 0)
+                {
+                    <div class="mv-drawn-box">
+                        <p class="mv-eyebrow">@Text.T("Draw.Winners")</p>
+                        <ul class="mv-drawn">
+                            @foreach (var w in vq.LastDraw) { <li class="mat-pill mat-pill--accent">@Ui.Icon("trophy")<span>@w</span></li> }
+                        </ul>
+                    </div>
+                    <details class="mv-pool">
+                        <summary>@Text.T("Vote.Draw.Pot", vq.Options.Count)</summary>
+                        <ul>@foreach (var o in vq.Options) { <li>@o.Text</li> }</ul>
+                    </details>
+                }
+                else
+                {
+                    <p class="mat-muted">@Text.T("Vote.Draw.Options", q.DrawCount)</p>
+                    <ul class="mat-chips mv-candidates">
+                        @foreach (var o in vq.Options) { <li class="mat-chip">@o.Text</li> }
+                    </ul>
+                }
+            </div></div>
+        </section>
+    }
 }
 
 <div class="mv-vote" data-vote="@token" data-voted="@(v.HasVoted ? "true" : "false")">
@@ -23,117 +94,116 @@
         {
             <p class="mv-vote__desc">@poll.Description</p>
         }
-        <p class="mv-vote__meta">
-            @if (v.Status == PollStatus.Open && poll.ClosesAt is { } closes)
-            {
-                <span>@Ui.Icon("clock")<span>@L["Vote.ClosesAt"] <time datetime="@closes.ToString("o", CultureInfo.InvariantCulture)" data-local-time>@Dates.Stamp(closes, "Europe/Berlin")</time></span></span>
-            }
-            <span>@Ui.Icon("eye-off")<span>@L[poll.Names == VoterNames.Anonymous ? "Vote.Anonymous" : v.IsSecret ? "Vote.Secret" : "Vote.NamesAsked"]</span></span>
-        </p>
+        @if (v.Status == PollStatus.Open)
+        {
+            <ul class="mv-facts mv-vote__facts">
+                <li class="mat-chip mv-fact">@Ui.Icon("list")<span>@Ui.Count(total, "Vote.Facts.Questions")</span></li>
+                @if (poll.ClosesAt is { } closes)
+                {
+                    <li class="mat-chip mv-fact">@Ui.Icon("clock")<span>@L["Vote.Facts.Ends"] <time class="mv-date" datetime="@closes.ToString("o", CultureInfo.InvariantCulture)" data-local-time>@Dates.Stamp(closes, zone)</time></span></li>
+                }
+                <li class="mat-chip mv-fact" tabindex="0" data-tip="@L[privacyTip]">@Ui.Icon(privacyIcon)<span>@L[privacyKey]</span></li>
+            </ul>
+        }
     </header>
 
     @if (v.Status == PollStatus.Draft)
     {
-        <div class="mat-card"><div class="mat-card__body mv-vote__state">
-            @Ui.Icon("clock", "mv-vote__state-icon")
-            <h2>@L["Vote.NotStarted.Title"]</h2>
-            <p>@L["Vote.NotStarted"]</p>
-            <button type="button" class="mat-btn mat-btn--secondary" data-reload>@Ui.Icon("refresh")<span>@L["Vote.Reload"]</span></button>
-        </div></div>
+        <partial name="_StateCard" model="@(new StateCardModel("clock", L["Vote.NotStarted.Title"].Value, L["Vote.NotStarted"].Value, "warning", Actions: [new StateAction(L["Vote.Reload"].Value, $"/v/{token}", "refresh", false)]))" />
     }
     else if (v.Status == PollStatus.Closed)
     {
-        <div class="mat-card"><div class="mat-card__body mv-vote__state">
-            @Ui.Icon("lock", "mv-vote__state-icon")
-            <h2>@L["Vote.Closed.Title"]</h2>
-            <p>@L[v.HasVoted ? "Vote.Closed.Voted" : "Vote.Closed"]</p>
-            @if (v.ResultsVisible)
-            {
-                <a class="mat-btn mat-btn--primary" href="/v/@token/results">@Ui.Icon("bar-chart")<span>@L["Vote.SeeResults"]</span></a>
-            }
-        </div></div>
+        var ended = poll.ClosedAt ?? poll.ClosesAt;
+        var actions = results is null ? null : new List<StateAction> { results };
+        if (v.HasVoted)
+        {
+            <partial name="_StateCard" model="@(new StateCardModel("check", L["Vote.Done.Counted"].Value, L["Vote.Done.Closed"].Value, "success", Actions: actions, Extra: hasExtra ? extra(null) : null))" />
+        }
+        else
+        {
+            <partial name="_StateCard" model="@(new StateCardModel("lock", L["Vote.Closed.Title"].Value, ended is { } e ? L["Vote.Closed.When", Dates.Stamp(e, zone)].Value : L["Vote.Closed"].Value, "muted", Actions: actions, Extra: drawn.Count > 0 ? extra(null) : null))" />
+        }
     }
     else if (Model.Problem is not null)
     {
         <div class="mat-alert mat-alert--warning" role="alert">@Ui.Icon("alert")<div class="mat-alert__body"><p>@Model.Problem</p></div></div>
     }
-    else if (v.HasVoted)
+    else if (v.HasVoted && !Model.ShowForm)
     {
-        <div class="mat-alert mat-alert--success mv-voted" role="status">
-            @Ui.Icon("check-circle")
-            <div class="mat-alert__body">
-                <p class="mat-alert__title">@L[Model.JustVoted ? "Vote.Counted.Title" : "Vote.Already.Title"]</p>
-                <p>@L[poll.AllowChange ? "Vote.Counted.Change" : "Vote.Counted.Final", Dates.Stamp(v.VotedAt, "Europe/Berlin")]</p>
-                @if (v.ResultsVisible)
-                {
-                    <div class="mat-alert__actions"><a class="mat-btn mat-btn--primary mat-btn--sm" href="/v/@token/results">@Ui.Icon("bar-chart")<span>@L["Vote.SeeResults"]</span></a></div>
-                }
-            </div>
-        </div>
-    }
-    else if (v.ResultsVisible)
-    {
-        <p class="mv-vote__results-link"><a href="/v/@token/results">@Ui.Icon("bar-chart")<span>@L["Vote.SeeResultsLive"]</span></a></p>
+        var actions = new List<StateAction>();
+        if (results is not null) { actions.Add(results); }
+        if (Model.CanChange) { actions.Add(new StateAction(L["Vote.Change.Action"].Value, $"/v/{token}?change=true", "edit", false)); }
+        <partial name="_StateCard" model="@(new StateCardModel("check", L[Model.JustVoted ? "Vote.Done.Title" : "Vote.Done.Again"].Value, L["Vote.Done.When", Dates.Stamp(v.VotedAt, zone)].Value, "success", Model.JustVoted, actions, hasExtra ? extra(null) : null))" />
     }
 
-    @if (v.Status != PollStatus.Draft && v.Questions.Any(q => q.Question.Kind == QuestionKind.Draw && q.LastDraw.Count > 0))
+    @if (Model.ShowForm)
     {
-        foreach (var q in v.Questions.Where(q => q.Question.Kind == QuestionKind.Draw && q.LastDraw.Count > 0))
+        @if (v.HasVoted && Model.Change)
         {
-            <div class="mat-card mv-draw-card"><div class="mat-card__body">
-                <p class="mv-draw__label">@Ui.Icon("dice")<span>@q.Question.Text</span></p>
-                <ol class="mv-draw__winners">
-                    @foreach (var w in q.LastDraw)
-                    {
-                        <li class="mv-draw__winner">@Ui.Icon("trophy")<span>@w</span></li>
-                    }
-                </ol>
-            </div></div>
+            <div class="mat-alert mat-alert--info mv-change" role="note">
+                @Ui.Icon("edit")
+                <div class="mat-alert__body">
+                    <p>@L["Vote.Change.Note", Dates.Stamp(v.VotedAt, zone)]</p>
+                    <div class="mat-alert__actions"><a class="mat-btn mat-btn--ghost mat-btn--sm" href="/v/@token">@Ui.Icon("x")<span>@L["Common.Cancel"]</span></a></div>
+                </div>
+            </div>
         }
-    }
+        else if (v.ResultsVisible)
+        {
+            <p class="mv-vote__results-link"><a href="/v/@token/results">@Ui.Icon("bar-chart")<span>@L["Vote.SeeResultsLive"]</span></a></p>
+        }
 
-    @if (showForm)
-    {
+        var errors = Model.Errors();
         <form class="mat-form mv-ballot" method="post" novalidate data-ballot>
-            <partial name="_FormSummary" model="ViewData.ModelState" />
-            @if (v.AsksName)
+            @if (errors.Count > 0)
             {
-                <div class="mat-card"><div class="mat-card__body mat-form">
-                    <mv-field name="VoterName" label="@L["Vote.Name"]" value="@v.Value("VoterName")" maxlength="120" autocomplete="name"
-                              required="@(poll.Names is VoterNames.Required or VoterNames.Secret)" optional="@(poll.Names is not (VoterNames.Required or VoterNames.Secret))" msg-required="@L["Vote.Name.Required"]"
-                              hint="@L[poll.Names == VoterNames.Anonymous ? "Vote.Name.DrawOnly" : v.IsSecret ? "Vote.Name.Secret" : "Vote.Name.Hint"]" />
-                </div></div>
+                <div class="mat-alert mat-alert--danger mv-ballot__errors" role="alert">
+                    @Ui.Icon("x-circle")
+                    <div class="mat-alert__body">
+                        <p class="mat-alert__title">@L["Common.CheckForm"]</p>
+                        <ul class="mat-alert__list">
+                            @foreach (var (href, text) in errors) { <li><a href="@href">@text</a></li> }
+                        </ul>
+                    </div>
+                </div>
             }
 
+            @if (v.AsksName && !nameInDraw)
+            {
+                <section class="mat-card mv-question mv-about">
+                    <div class="mat-card__body">
+                        <p class="mv-eyebrow">@L["Vote.About"]</p>
+                        <mv-field name="VoterName" label="@L["Vote.Name"]" value="@v.Value("VoterName")" maxlength="120" autocomplete="name"
+                                  required="@(poll.Names is VoterNames.Required or VoterNames.Secret)" optional="@(poll.Names is not (VoterNames.Required or VoterNames.Secret))" msg-required="@L["Vote.Name.Required"]"
+                                  hint="@L[poll.Names == VoterNames.Anonymous ? "Vote.Name.DrawOnly" : v.IsSecret ? "Vote.Name.Secret" : "Vote.Name.Hint"]" />
+                    </div>
+                </section>
+            }
+
+            @{ var number = 0; }
             @foreach (var vq in v.Questions)
             {
+                number++;
                 var q = vq.Question;
                 var field = BallotService.Field(q.Id);
                 var error = ErrorOf(field);
                 if (q.Kind == QuestionKind.Draw && !q.DrawFromVoters)
                 {
-                    <section class="mat-card mv-question" id="@field">
-                        <div class="mat-card__body">
-                            <h2 class="mv-question__title">@Ui.Icon("dice")<span>@q.Text</span></h2>
-                            @if (!string.IsNullOrEmpty(q.Description)) { <p class="mv-question__desc">@q.Description</p> }
-                            <p class="mat-muted">@L["Vote.Draw.Options", q.DrawCount]</p>
-                            <ul class="mv-pool-list">
-                                @foreach (var o in vq.Options) { <li>@o.Text</li> }
-                            </ul>
-                        </div>
-                    </section>
+                    DrawOptions(vq, number, total);
                     continue;
                 }
 
+                var hint = IndexModel.Hint(q);
                 <section class="mat-card mv-question @(error is null ? "" : "is-invalid")">
                     <div class="mat-card__body">
-                        <fieldset class="mat-field mat-fieldset mv-question__set @(error is null ? "" : "is-invalid")" id="@field" aria-describedby="@field-error">
-                            <legend class="mv-question__title">
-                                <span class="mv-question__num" aria-hidden="true">@q.Position</span>
-                                <span>@q.Text</span>
-                                @if (q.Required) { <span class="mat-req" aria-hidden="true">*</span> }
+                        <fieldset class="mat-field mat-fieldset mv-question__set @(error is null ? "" : "is-invalid")" id="@field" aria-describedby="@field-error"
+                                  aria-required="@(q.Required ? "true" : null)" data-question="@q.Kind.ToString().ToLowerInvariant()" data-counts="@(IndexModel.Counts(q) ? "true" : null)">
+                            <legend class="mv-question__title" id="@field-legend" tabindex="-1">
+                                <span class="mv-eyebrow mv-question__eyebrow"><strong>@L["Vote.Question.Of", number, total]</strong> · <span data-question-hint="@hint">@hint</span>@(q.Required || q.Kind == QuestionKind.Draw ? "" : " · " + L["Vote.Optional"].Value)</span>
+                                <span class="mv-question__text">@q.Text</span>
                             </legend>
                             @if (!string.IsNullOrEmpty(q.Description)) { <p class="mv-question__desc">@q.Description</p> }
+                            <span class="mat-error mv-question__error" id="@field-error" aria-live="polite">@if (error is not null) { @Ui.Icon("alert")<span>@error</span> }</span>
 
                             @switch (q.Kind)
                             {
@@ -143,7 +213,7 @@
                                         <label class="mat-choice mv-yesno__no"><input type="radio" name="@field" value="no" checked="@v.Has(field, "no")" /><span class="mat-choice__text"><strong>@Ui.Icon("x")@L["Vote.No"]</strong></span></label>
                                         @if (q.AllowAbstain)
                                         {
-                                            <label class="mat-choice"><input type="radio" name="@field" value="abstain" checked="@v.Has(field, "abstain")" /><span class="mat-choice__text"><strong>@Ui.Icon("minus")@L["Vote.Abstain"]</strong></span></label>
+                                            <label class="mat-choice mv-yesno__abstain"><input type="radio" name="@field" value="abstain" checked="@v.Has(field, "abstain")" /><span class="mat-choice__text"><strong>@Ui.Icon("minus")@L["Vote.Abstain"]</strong></span></label>
                                         }
                                     </div>
                                     break;
@@ -151,10 +221,6 @@
                                 case QuestionKind.SingleChoice:
                                 case QuestionKind.MultipleChoice:
                                     var multi = q.Kind == QuestionKind.MultipleChoice;
-                                    if (multi)
-                                    {
-                                        <p class="mat-hint">@(q.MaxChoices is { } max ? L["Vote.Multi.Max", max] : L["Vote.Multi.Any"])</p>
-                                    }
                                     <div class="mat-choices mv-options-vote" data-max="@(multi ? q.MaxChoices : null)">
                                         @foreach (var o in vq.Options)
                                         {
@@ -167,9 +233,12 @@
                                     break;
 
                                 case QuestionKind.Points:
-                                    <p class="mv-points-left" data-points-left="@q.PointsBudget" data-points-for="@field" aria-live="polite">
-                                        @L["Vote.Points.Budget", q.PointsBudget]
-                                    </p>
+                                    var given = vq.Options.Sum(o => int.TryParse(v.Value(BallotService.Field(q.Id, o.Id)), NumberStyles.Integer, CultureInfo.InvariantCulture, out var p) && p > 0 ? p : 0);
+                                    var left = q.PointsBudget - given;
+                                    <div class="mv-points__budget">
+                                        <span class="mat-pill @(left < 0 ? "mat-pill--error" : left == 0 ? "mat-pill--ok" : "mat-pill--accent")" data-points-left data-points-for="@field" aria-live="polite">@(left < 0 ? L["Js.Vote.PointsOver", -left] : left == 0 ? L["Js.Vote.PointsDone", q.PointsBudget] : L["Js.Vote.PointsLeft", left])</span>
+                                        <div class="mat-meter mat-meter--sm" aria-hidden="true"><div class="mat-meter__fill" data-value="@Ui.Invariant(q.PointsBudget == 0 ? 0 : Math.Min(100, given * 100.0 / q.PointsBudget))" data-points-meter="@field"></div></div>
+                                    </div>
                                     <ul class="mv-points" data-points="@field" data-budget="@q.PointsBudget">
                                         @foreach (var o in vq.Options)
                                         {
@@ -191,7 +260,7 @@
                                             var chosen = v.Value(of);
                                             <li>
                                                 <fieldset class="mat-field mat-fieldset mat-rating mv-rating" data-rating data-clearable data-show-value>
-                                                    <legend class="mat-legend">@o.Text@if (!string.IsNullOrEmpty(o.Note)) { <small class="mat-muted"> · @o.Note</small> }</legend>
+                                                    <legend class="mat-legend mv-rating__label">@o.Text@if (!string.IsNullOrEmpty(o.Note)) { <small>@o.Note</small> }</legend>
                                                     <input class="mat-rating__input" type="radio" id="@of-0" name="@of" value="0" checked="@(chosen.Length == 0 || chosen == "0")" /><label class="mat-rating__label" for="@of-0">@L["Vote.Rating.None"]</label>
                                                     @for (var s = 1; s <= q.RatingMax; s++)
                                                     {
@@ -205,8 +274,8 @@
                                     break;
 
                                 case QuestionKind.Ranking:
-                                    <p class="mat-hint">@L["Vote.Ranking.Hint"]</p>
-                                    <ol class="mat-itemlist mat-itemlist--inset mv-ranking" aria-label="@q.Text" data-itemlist data-reorder>
+                                    <p class="mat-hint mv-ranking__hint">@L["Vote.Ranking.Hint"]</p>
+                                    <ol class="mat-itemlist mat-itemlist--inset mv-ranking" aria-labelledby="@field-legend" data-itemlist data-reorder>
                                         @foreach (var o in vq.Options)
                                         {
                                             <li class="mat-item" data-item-key="@Id(o.Id)">
@@ -222,35 +291,74 @@
                                     break;
 
                                 case QuestionKind.Text:
-                                    <label class="mat-sr-only" for="@field-text">@q.Text</label>
-                                    <textarea class="mat-textarea" id="@field-text" name="@field" rows="4" maxlength="2000">@v.Value(field)</textarea>
+                                    <textarea class="mat-textarea mv-text" id="@field-text" name="@field" rows="3" maxlength="@BallotService.TextMax" aria-labelledby="@field-legend" data-counter="@field-count">@v.Value(field)</textarea>
+                                    <span class="mat-counter mv-text__count" id="@field-count" aria-hidden="true">@v.Value(field).Length / @BallotService.TextMax</span>
                                     break;
 
                                 case QuestionKind.Draw when v.IsSecret:
                                     @* a secret ballot: everybody on the roll is in the pot, nothing to tick on the ballot *@
                                     <p class="mat-muted">@L["Vote.Draw.Roll", q.DrawCount]</p>
+                                    @if (vq.LastDraw.Count > 0)
+                                    {
+                                        <p class="mv-eyebrow">@L["Draw.Winners"]</p>
+                                        <ul class="mv-drawn">@foreach (var w in vq.LastDraw) { <li class="mat-pill mat-pill--accent">@Ui.Icon("trophy")<span>@w</span></li> }</ul>
+                                    }
                                     break;
 
                                 case QuestionKind.Draw:
+                                    @if (vq.LastDraw.Count > 0)
+                                    {
+                                        <div class="mv-drawn-box">
+                                            <p class="mv-eyebrow">@L["Draw.Winners"]</p>
+                                            <ul class="mv-drawn">@foreach (var w in vq.LastDraw) { <li class="mat-pill mat-pill--accent">@Ui.Icon("trophy")<span>@w</span></li> }</ul>
+                                        </div>
+                                    }
                                     <p class="mat-muted">@L["Vote.Draw.Voters", q.DrawCount]</p>
                                     <label class="mat-choice mv-join">
-                                        <input type="checkbox" name="@field" value="1" checked="@v.Has(field, "1")" />
-                                        <span class="mat-choice__text"><strong>@Ui.Icon("dice")@L["Vote.Draw.Join"]</strong><small>@L["Vote.Draw.Join.Hint"]</small></span>
+                                        <input type="checkbox" id="@field-join" name="@field" value="1" checked="@v.Has(field, "1")" />
+                                        <span class="mat-choice__text"><strong>@L["Vote.Draw.Join"]</strong><small>@L[nameInDraw ? "Vote.Draw.Join.HintHere" : "Vote.Draw.Join.Hint"]</small></span>
+                                        <span class="mv-icon-tile mv-icon-tile--md mv-join__tile">@Ui.Icon("dice")</span>
                                     </label>
+                                    @if (nameInDraw)
+                                    {
+                                        <mv-field name="VoterName" label="@L["Vote.Name"]" value="@v.Value("VoterName")" maxlength="120" autocomplete="name"
+                                                  show-if="#@field-join" show-value="true" hint="@L["Vote.Name.DrawOnly"]" />
+                                    }
                                     break;
                             }
-                            <span class="mat-error" id="@field-error" aria-live="polite">@error</span>
                         </fieldset>
                     </div>
                 </section>
             }
 
-            <div class="mv-ballot__send">
+            <div class="mat-btn-row mat-btn-row--sticky mv-ballot__bar">
                 <button type="submit" class="mat-btn mat-btn--primary mat-btn--lg">@Ui.Icon("check")<span>@L[v.HasVoted ? "Vote.Change" : "Vote.Submit"]</span></button>
-                <p class="mat-hint" data-offline-note hidden>@L["Vote.OfflineQueued"]</p>
-                <p class="mat-hint">@L[poll.AllowChange ? "Vote.Note.Change" : "Vote.Note.Once"]</p>
+                @if (counted > 0)
+                {
+                    <div class="mv-progress @(answered == counted ? "is-done" : "")" data-progress>
+                        <span class="mv-progress__text" data-progress-text aria-live="polite">@(answered == counted ? L["Js.Vote.ProgressDone"].Value : L["Js.Vote.Progress", answered, counted].Value)</span>
+                        <div class="mat-meter mat-meter--sm" aria-hidden="true"><div class="mat-meter__fill" data-value="@percent" data-progress-fill></div></div>
+                    </div>
+                }
+            </div>
+            <div class="mv-ballot__notes">
+                <p data-offline-note hidden>@L["Vote.OfflineQueued"]</p>
+                <p>@L[poll.AllowChange && !v.IsSecret ? "Vote.Note.Change" : "Vote.Note.Once"]</p>
             </div>
         </form>
+    }
+    else if (v.Status == PollStatus.Open && !v.HasInput)
+    {
+        @* a poll of only draws among options: nothing to answer, the draws are shown *@
+        var n = 0;
+        foreach (var vq in v.Questions)
+        {
+            n++;
+            if (vq.Question.Kind == QuestionKind.Draw && !vq.Question.DrawFromVoters)
+            {
+                DrawOptions(vq, n, total);
+            }
+        }
     }
 </div>
 

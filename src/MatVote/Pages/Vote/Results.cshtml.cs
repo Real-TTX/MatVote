@@ -24,6 +24,12 @@ public sealed class ResultsModel(AppDbContext db) : PageModel
 
     public PollStatus Status { get; private set; }
 
+    /// <summary>This browser has voted in the poll (its voter cookie has a ballot): the button at the foot leads back instead of asking to vote.</summary>
+    public bool HasVoted { get; private set; }
+
+    /// <summary>"Vote now" is offered: the poll is open and this browser has not voted.</summary>
+    public bool InviteToVote => Status == PollStatus.Open && !HasVoted;
+
     public async Task<IActionResult> OnGetAsync()
     {
         var results = await VisibleAsync();
@@ -36,7 +42,8 @@ public sealed class ResultsModel(AppDbContext db) : PageModel
         HeaderImageUrl = PollImageService.Url(results.Value.Poll);
         Description = results.Value.Poll.Description;
         Status = results.Value.Status;
-        View = results.Value.Results is { } r ? new ResultsView(r, Owner: false, "Europe/Berlin", $"/v/{Token:D}/results?handler=Fragment") : null;
+        HasVoted = results.Value.Mine is not null;
+        View = results.Value.Results is { } r ? new ResultsView(r, Owner: false, "Europe/Berlin", $"/v/{Token:D}/results?handler=Fragment", Mine: results.Value.Mine) : null;
         return Page();
     }
 
@@ -48,11 +55,11 @@ public sealed class ResultsModel(AppDbContext db) : PageModel
             return NotFound();
         }
 
-        return rev == r.Revision ? new NoContentResult() : Partial("_Results", new ResultsView(r, Owner: false, "Europe/Berlin", $"/v/{Token:D}/results?handler=Fragment"));
+        return rev == r.Revision ? new NoContentResult() : Partial("_Results", new ResultsView(r, Owner: false, "Europe/Berlin", $"/v/{Token:D}/results?handler=Fragment", Mine: results.Value.Mine));
     }
 
-    /// <summary>The poll and, when this visitor may see them, its results; <c>null</c> when there is no such poll.</summary>
-    private async Task<(Poll Poll, PollStatus Status, PollResults? Results)?> VisibleAsync()
+    /// <summary>The poll and, when this visitor may see them, its results and what this visitor chose (null when they have not voted); <c>null</c> when there is no such poll.</summary>
+    private async Task<(Poll Poll, PollStatus Status, PollResults? Results, VoterChoice? Mine)?> VisibleAsync()
     {
         if (await PollAccess.FindByTokenAsync(db, Token, HttpContext.RequestAborted) is not { } poll)
         {
@@ -60,13 +67,14 @@ public sealed class ResultsModel(AppDbContext db) : PageModel
         }
 
         var status = PollAccess.StatusOf(poll, DateTime.UtcNow);
-        var voted = Guid.TryParse(Request.Cookies[IndexModel.VoterCookie], out var voter)
-                    && await BallotService.LoadAsync(db, Token, voter, HttpContext.RequestAborted) is { HasVoted: true };
-        if (!PollAccess.ResultsVisible(poll, status, voted, isOwner: false))
+        var mine = Guid.TryParse(Request.Cookies[IndexModel.VoterCookie], out var voter)
+            ? VoterChoice.From(await BallotService.LoadAsync(db, Token, voter, HttpContext.RequestAborted))
+            : null;
+        if (!PollAccess.ResultsVisible(poll, status, mine is not null, isOwner: false))
         {
-            return (poll, status, null);
+            return (poll, status, null, mine);
         }
 
-        return (poll, status, await ResultService.ForLinkAsync(db, Token, HttpContext.RequestAborted));
+        return (poll, status, await ResultService.ForLinkAsync(db, Token, HttpContext.RequestAborted), mine);
     }
 }
