@@ -16,7 +16,13 @@
 @if (Model.Roll is { } roll)
 {
     @* a secret ballot: the voter roll, A–Z, without times and without the ballots *@
-    <p class="mv-roll-note">@Ui.Icon("lock")<span>@L["Ballots.Roll.Info", Model.Head.Ballots]</span></p>
+    <div class="mat-alert mat-alert--info mv-roll-alert" role="note">
+        @Ui.Icon("lock")
+        <div class="mat-alert__body">
+            <p class="mat-alert__title">@L["Ballots.Roll.Note.Title"]</p>
+            <p>@L["Ballots.Roll.Note.Text"]</p>
+        </div>
+    </div>
     <div class="mat-list">
         <partial name="_Toolbar" model="Model.Toolbar" />
 
@@ -36,7 +42,7 @@
                     @foreach (var name in roll.Names)
                     {
                         <tr>
-                            <td data-label="@L["Ballots.Col.Name"]">@name</td>
+                            <td data-label="@L["Ballots.Col.Name"]" class="mat-table__primary">@name</td>
                         </tr>
                     }
                 </tbody>
@@ -64,7 +70,7 @@
                     <th scope="col">@L["Ballots.Col.Name"]</th>
                     <th scope="col">@L["Ballots.Col.Date"]</th>
                     <th scope="col" class="mat-hide-sm">@L["Ballots.Col.Changed"]</th>
-                    <th scope="col" class="mat-num mat-hide-sm">@L["Ballots.Col.Answers"]</th>
+                    <th scope="col" class="mat-num mat-hide-sm">@L["Ballots.Col.Answered"]</th>
                     <th scope="col"><span class="mat-sr-only">@L["Common.Actions"]</span></th>
                 </tr>
             </thead>
@@ -74,11 +80,11 @@
                     var number = Model.Oldest ? Model.FirstNumber + n : Model.Listing.Matching - (Model.FirstNumber - 1) - n;
                     n++;
                     <tr>
-                        <td data-label="#" class="mat-num mat-mono">@number</td>
-                        <td data-label="@L["Ballots.Col.Name"]">@(string.IsNullOrEmpty(b.VoterName) ? L["Ballots.Anonymous"].Value : b.VoterName)</td>
-                        <td data-label="@L["Ballots.Col.Date"]" class="mat-mono">@Dates.Stamp(b.CreateDate, Model.Zone)</td>
-                        <td data-label="@L["Ballots.Col.Changed"]" class="mat-mono mat-hide-sm">@(b.UpdateDate > b.CreateDate.AddSeconds(5) ? Dates.Stamp(b.UpdateDate, Model.Zone) : "–")</td>
-                        <td data-label="@L["Ballots.Col.Answers"]" class="mat-num mat-mono mat-hide-sm">@b.Answers</td>
+                        <td data-label="#" class="mat-num mv-count">@number</td>
+                        <td data-label="@L["Ballots.Col.Name"]" class="mat-table__primary">@if (string.IsNullOrEmpty(b.VoterName)) { <span class="mat-muted">@L["Ballots.Anonymous"]</span> } else { @b.VoterName }</td>
+                        <td data-label="@L["Ballots.Col.Date"]"><span class="mv-date">@Dates.StampRelative(b.CreateDate, Model.Zone)</span></td>
+                        <td data-label="@L["Ballots.Col.Changed"]" class="mat-hide-sm"><span class="mv-date">@(b.UpdateDate > b.CreateDate.AddSeconds(5) ? Dates.StampRelative(b.UpdateDate, Model.Zone) : "–")</span></td>
+                        <td data-label="@L["Ballots.Col.Answered"]" class="mat-num mat-hide-sm">@L["Ballots.Answered", b.AnsweredQuestions, Model.Head.Questions]</td>
                         <td class="mat-table__cell-actions">
                             <div class="mat-table__actions">
                                 <form method="post" asp-page-handler="Delete" asp-route-id="@Model.Id" asp-route-ballot="@b.Id" class="mv-sep">
@@ -96,6 +102,13 @@
     <partial name="_Pager" model="Model.Pager" />
 
     <div class="mat-actions">
-        <a class="mat-btn mat-btn--secondary" href="/Polls/Results?id=@Model.Id&amp;handler=Csv" download>@Ui.Icon("download")<span>@L["Results.Csv"]</span></a>
+        @if (Model.Listing.Total == 0)
+        {
+            <button type="button" class="mat-btn mat-btn--secondary" disabled>@Ui.Icon("download")<span>@L["Results.Csv"]</span></button>
+        }
+        else
+        {
+            <a class="mat-btn mat-btn--secondary" href="/Polls/Results?id=@Model.Id&amp;handler=Csv" download>@Ui.Icon("download")<span>@L["Results.Csv"]</span></a>
+        }
     </div>
 </div>

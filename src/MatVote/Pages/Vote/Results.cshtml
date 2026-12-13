@@ -1,40 +1,47 @@
 @page "/v/{token:guid}/results"
 @model MatVote.Pages.Vote.ResultsModel
+@*
+    The results of a poll through its link: back to the ballot at the top, "Results" above the title, the live results (with "Your choice" for a voter),
+    and at the foot "Vote now" for somebody who has not voted while the poll is open.
+*@
 @{
     Layout = "_LayoutPublic";
     ViewData["Title"] = Model.Title;
     var token = Model.Token.ToString("D");
 }
 
-<div class="mv-vote">
+<div class="mv-vote mv-vote--results">
+    <p class="mv-vote__back"><a class="mat-btn mat-btn--ghost mat-btn--sm" href="/v/@token">@Ui.Icon("back")<span>@L["Vote.ToBallot"]</span></a></p>
     <header class="mv-vote__head">
         @if (Model.HeaderImageUrl is { } image)
         {
             <img class="mv-vote__image" src="@image" alt="" />
         }
+        <p class="mv-eyebrow mv-vote__eyebrow"><strong>@L["Results.Title"]</strong></p>
         <h1>@Model.Title</h1>
         @if (!string.IsNullOrEmpty(Model.Description))
         {
             <p class="mv-vote__desc">@Model.Description</p>
         }
-        <p class="mv-vote__meta"><span>@Ui.Icon("bar-chart")<span>@L["Results.Title"]</span></span></p>
     </header>
 
     @if (Model.View is null)
     {
-        <div class="mat-card"><div class="mat-card__body mv-vote__state">
-            @Ui.Icon("eye-off", "mv-vote__state-icon")
-            <h2>@L["Vote.ResultsHidden.Title"]</h2>
-            <p>@L["Vote.ResultsHidden"]</p>
-            <a class="mat-btn mat-btn--primary" href="/v/@token">@Ui.Icon("back")<span>@L["Vote.ToBallot"]</span></a>
-        </div></div>
+        <partial name="_StateCard" model="@(new StateCardModel("eye-off", L["Vote.ResultsHidden.Title"].Value, L["Vote.ResultsHidden"].Value, "muted",
+            Actions: [Model.InviteToVote ? new StateAction(L["Vote.VoteNow"].Value, $"/v/{token}", "check", true) : new StateAction(L["Vote.ToBallot"].Value, $"/v/{token}", "back", false)]))" />
     }
     else
     {
-        <p class="mv-live" data-live-state hidden></p>
         <partial name="_Results" model="Model.View" />
-        <div class="mat-btn-row">
-            <a class="mat-btn mat-btn--secondary" href="/v/@token">@Ui.Icon("back")<span>@L["Vote.ToBallot"]</span></a>
+        <div class="mat-btn-row mv-vote__foot-actions">
+            @if (Model.InviteToVote)
+            {
+                <a class="mat-btn mat-btn--primary mat-btn--lg" href="/v/@token">@Ui.Icon("check")<span>@L["Vote.VoteNow"]</span></a>
+            }
+            else
+            {
+                <a class="mat-btn mat-btn--secondary" href="/v/@token">@Ui.Icon("back")<span>@L["Vote.ToBallot"]</span></a>
+            }
         </div>
     }
 </div>

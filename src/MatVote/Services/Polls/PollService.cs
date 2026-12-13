@@ -36,8 +36,8 @@ public sealed record PollHeader(long Id, string Title, PollStatus Status, int Ba
     public bool IsSecret => Names == VoterNames.Secret;
 }
 
-/// <summary>One ballot as the owner sees it in the list of ballots.</summary>
-public sealed record BallotRow(long Id, string? VoterName, DateTime CreateDate, DateTime UpdateDate, int Answers);
+/// <summary>One ballot as the owner sees it in the list of ballots: <c>Answers</c> is the number of answer rows, <c>AnsweredQuestions</c> the number of questions it answered.</summary>
+public sealed record BallotRow(long Id, string? VoterName, DateTime CreateDate, DateTime UpdateDate, int Answers, int AnsweredQuestions = 0);
 
 public sealed record BallotPage(IReadOnlyList<BallotRow> Rows, int Total, int Matching);
 
@@ -417,7 +417,7 @@ public static class PollService
         var matching = await q.CountAsync(ct);
         q = oldestFirst ? q.OrderBy(b => b.CreateDate) : q.OrderByDescending(b => b.CreateDate);
         var rows = await q.Skip((page - 1) * pageSize).Take(pageSize)
-            .Select(b => new BallotRow(b.Id, b.VoterName, b.CreateDate, b.UpdateDate, b.Answers.Count)).ToListAsync(ct);
+            .Select(b => new BallotRow(b.Id, b.VoterName, b.CreateDate, b.UpdateDate, b.Answers.Count, b.Answers.Select(a => a.QuestionId).Distinct().Count())).ToListAsync(ct);
         return new BallotPage(rows, total, matching);
     }
 

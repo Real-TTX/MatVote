@@ -19,6 +19,9 @@ public sealed class PresentModel(AppDbContext db, InstanceService instance) : Ap
 
     public string Link { get; private set; } = string.Empty;
 
+    /// <summary>The link without its scheme (shorter on the wall: "vote.example.org/v/…").</summary>
+    public string ShortLink => Links.Short(Link);
+
     public async Task<IActionResult> OnGetAsync()
     {
         if (await PollService.HeaderAsync(db, UserId, Id, HttpContext.RequestAborted) is not { } head

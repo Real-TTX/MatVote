@@ -27,6 +27,13 @@ public sealed class ShareModel(AppDbContext db, InstanceService instance, MailSe
 
     public bool MailAvailable => mail.IsConfigured;
 
+    /// <summary>An administrator can set the mail up (the link to the connections); anybody else is told to ask.</summary>
+    public bool IsAdmin => Me.IsAdmin;
+
+    public string ShortLink => Links.Short(Link);
+
+    public string ShortResultsLink => Links.Short(ResultsLink);
+
     public bool ResultsPublic { get; private set; }
 
     public async Task<IActionResult> OnGetAsync() => await LoadAsync() ? Page() : NotFound();
