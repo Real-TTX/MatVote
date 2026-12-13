@@ -4,6 +4,13 @@
     ViewData["Title"] = Model.Head.Title;
     ViewData["Crumbs"] = new List<(string, string?)> { (L["Polls.Title"].Value, "/Polls"), (Model.Head.Title, Ui.PollHome(Model.Id, Model.Head.Status)), (L["Polls.Tab.Share"].Value, null) };
     ViewData["ActivePoll"] = Model.Id;
+    var hint = Model.Head.Names switch
+    {
+        VoterNames.Secret => "Share.Address.Hint.Secret",
+        VoterNames.Required => "Share.Address.Hint.Named",
+        VoterNames.Optional => "Share.Address.Hint.Optional",
+        _ => "Share.Address.Hint",
+    };
 }
 
 @section TopActions {
@@ -14,77 +21,83 @@
 
 @if (Model.Head.Status == PollStatus.Draft)
 {
-    <div class="mat-alert mat-alert--info" role="note">
+    <div class="mat-alert mat-alert--info mv-share__draft" role="note">
         @Ui.Icon("info")
         <div class="mat-alert__body"><p class="mat-alert__title">@L["Share.Draft.Title"]</p><p>@L["Share.Draft.Text"]</p></div>
     </div>
 }
 
-<div class="mat-cols mv-share">
-    <div class="mat-col-12 mat-col-lg-7 mv-stack">
-        <div class="mat-card">
-            <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("link")@L["Share.Link"]</h2></div>
-            <div class="mat-card__body mat-form">
-                <div class="mat-field">
-                    <label class="mat-label" for="share-url">@L["Share.Address"]</label>
-                    <div class="mv-copyrow">
-                        <input class="mat-input mat-mono" id="share-url" type="text" readonly value="@Model.Link" />
-                        <button type="button" class="mat-btn mat-btn--primary" data-copy="#share-url">@Ui.Icon("copy")<span>@L["Common.Copy"]</span></button>
-                    </div>
-                    <span class="mat-hint">@L["Share.Address.Hint"]</span>
-                </div>
-                <div class="mat-btn-row mat-btn-row--plain">
-                    <button type="button" class="mat-btn mat-btn--secondary" data-web-share data-share-url="@Model.Link" data-share-title="@Model.Head.Title" data-share-text="@L["Share.WebShare.Text", Model.Head.Title]" hidden>@Ui.Icon("share")<span>@L["Share.Send"]</span></button>
-                    <a class="mat-btn mat-btn--secondary" href="/v/@Model.Head.Token" target="_blank" rel="noopener">@Ui.Icon("external")<span>@L["Share.Open"]</span></a>
-                    <a class="mat-btn mat-btn--secondary" href="/Polls/Present?id=@Model.Id">@Ui.Icon("tv")<span>@L["Present.Title"]</span></a>
-                </div>
-                @if (Model.ResultsPublic)
-                {
-                    <div class="mat-field">
-                        <label class="mat-label" for="results-url">@L["Share.ResultsAddress"]</label>
-                        <div class="mv-copyrow">
-                            <input class="mat-input mat-mono" id="results-url" type="text" readonly value="@Model.ResultsLink" />
-                            <button type="button" class="mat-btn mat-btn--secondary" data-copy="#results-url">@Ui.Icon("copy")<span>@L["Common.Copy"]</span></button>
-                        </div>
-                        <span class="mat-hint">@L["Share.ResultsAddress.Hint"]</span>
-                    </div>
-                }
+@* the link card and the QR code side by side (7/5); on a phone the QR code comes right after the link, the mail last *@
+<div class="mv-share @(Model.MailAvailable ? "has-mail" : "")">
+    <section class="mat-card mv-share__link" aria-labelledby="share-link-title">
+        <div class="mat-card__head"><h2 class="mat-card__title" id="share-link-title">@Ui.Icon("link")@L["Share.Link"]</h2></div>
+        <div class="mat-card__body mv-share__body">
+            <div class="mv-linkbox">
+                <code class="mv-link" id="share-url-text">@Model.ShortLink</code>
+                <input type="hidden" id="share-url" value="@Model.Link" />
+                <p class="mat-hint">@L[hint]</p>
             </div>
+            <div class="mat-btn-row mat-btn-row--plain mv-share__actions">
+                <button type="button" class="mat-btn mat-btn--primary" data-copy="#share-url">@Ui.Icon("copy")<span>@L["Common.Copy"]</span></button>
+                <button type="button" class="mat-btn mat-btn--secondary" data-web-share data-share-url="@Model.Link" data-share-title="@Model.Head.Title" data-share-text="@L["Share.WebShare.Text", Model.Head.Title]" hidden>@Ui.Icon("share")<span>@L["Share.Send"]</span></button>
+                <a class="mat-btn mat-btn--secondary" href="/v/@Model.Head.Token" target="_blank" rel="noopener">@Ui.Icon("external")<span>@L["Share.Open"]</span></a>
+                <a class="mat-btn mat-btn--secondary" href="/Polls/Present?id=@Model.Id">@Ui.Icon("tv")<span>@L["Present.Title"]</span></a>
+            </div>
+            @if (Model.ResultsPublic)
+            {
+                <div class="mv-linkbox mv-linkbox--results">
+                    <p class="mat-label mv-icon-line" id="results-url-label">@Ui.Icon("eye")<span>@L["Share.ResultsAddress"]</span></p>
+                    <div class="mv-linkbox__row">
+                        <code class="mv-link" aria-labelledby="results-url-label">@Model.ShortResultsLink</code>
+                        <input type="hidden" id="results-url" value="@Model.ResultsLink" />
+                        <button type="button" class="mat-btn mat-btn--secondary mat-btn--icon" data-copy="#results-url" aria-label="@L["Common.Copy"]" data-tip="@L["Common.Copy"]">@Ui.Icon("copy")</button>
+                    </div>
+                    <p class="mat-hint">@L["Share.ResultsAddress.Hint"]</p>
+                </div>
+            }
         </div>
-
-        <div class="mat-card">
-            <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("mail")@L["Invite.Title"]</h2></div>
-            <div class="mat-card__body">
-                @if (Model.MailAvailable)
+        @if (!Model.MailAvailable)
+        {
+            <div class="mat-card__foot mv-share__nomail">
+                <span class="mv-icon-line">@Ui.Icon("mail")<span>@L["Invite.NoMail.Short"]</span></span>
+                @if (Model.IsAdmin)
                 {
-                    <form class="mat-form" method="post" asp-page-handler="Invite" asp-route-id="@Model.Id" novalidate>
-                        <partial name="_FormSummary" model="ViewData.ModelState" />
-                        <mv-field name="Addresses" kind="textarea" label="@L["Invite.Addresses"]" value="@Model.Addresses" rows="3" required msg-required="@L["Invite.None"]" hint="@L["Invite.Addresses.Hint"]" />
-                        <mv-field name="Message" kind="textarea" label="@L["Invite.Message"]" value="@Model.Message" rows="3" maxlength="1000" optional />
-                        <div class="mat-btn-row">
-                            <button type="submit" class="mat-btn mat-btn--primary" disabled="@(Model.Head.Status != PollStatus.Open)">@Ui.Icon("mail")<span>@L["Invite.Send"]</span></button>
-                        </div>
-                        <p class="mat-hint">@L[Model.Head.Status == PollStatus.Open ? "Invite.Anonymous" : "Invite.NotOpen"]</p>
-                    </form>
+                    <a class="mat-btn mat-btn--ghost mat-btn--sm" href="/Admin/Connections">@Ui.Icon("settings")<span>@L["Invite.NoMail.Setup"]</span></a>
                 }
                 else
                 {
-                    <p class="mat-muted">@L["Invite.NoMail"]</p>
+                    <span class="mat-muted">@L["Invite.NoMail.AskAdmin"]</span>
                 }
             </div>
-        </div>
-    </div>
+        }
+    </section>
 
-    <div class="mat-col-12 mat-col-lg-5 mv-stack">
-        <div class="mat-card">
-            <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("grid")@L["Share.Qr"]</h2></div>
-            <div class="mat-card__body mv-qr">
-                <img class="mv-qr__img" src="/v/@Model.Head.Token/qr.svg" alt="@L["Share.Qr.Alt", Model.Head.Title]" width="240" height="240" />
-                <p class="mat-hint">@L["Share.Qr.Hint"]</p>
-                <a class="mat-btn mat-btn--secondary" href="/v/@Model.Head.Token/qr.png" download="matvote-qr.png">@Ui.Icon("download")<span>@L["Share.Qr.Download"]</span></a>
-            </div>
+    <section class="mat-card mv-share__qr" aria-labelledby="share-qr-title">
+        <div class="mat-card__head"><h2 class="mat-card__title" id="share-qr-title">@Ui.Icon("grid")@L["Share.Qr"]</h2></div>
+        <div class="mat-card__body mv-qr">
+            <img class="mv-qr__img" src="/v/@Model.Head.Token/qr.svg" alt="@L["Share.Qr.Alt", Model.Head.Title]" width="240" height="240" />
+            <p class="mat-hint">@L["Share.Qr.Hint"]</p>
+            <a class="mat-btn mat-btn--secondary" href="/v/@Model.Head.Token/qr.png" download="matvote-qr.png">@Ui.Icon("download")<span>@L["Share.Qr.Download"]</span></a>
         </div>
-    </div>
+    </section>
+
+    @if (Model.MailAvailable)
+    {
+        <section class="mat-card mv-share__mail" aria-labelledby="share-mail-title">
+            <div class="mat-card__head"><h2 class="mat-card__title" id="share-mail-title">@Ui.Icon("mail")@L["Invite.Title"]</h2></div>
+            <div class="mat-card__body">
+                <form class="mat-form" method="post" asp-page-handler="Invite" asp-route-id="@Model.Id" novalidate>
+                    <partial name="_FormSummary" model="ViewData.ModelState" />
+                    <mv-field name="Addresses" kind="textarea" label="@L["Invite.Addresses"]" value="@Model.Addresses" rows="3" required msg-required="@L["Invite.None"]" hint="@L["Invite.Addresses.Hint"]" />
+                    <mv-field name="Message" kind="textarea" label="@L["Invite.Message"]" value="@Model.Message" rows="3" maxlength="1000" optional />
+                    <div class="mat-btn-row">
+                        <button type="submit" class="mat-btn mat-btn--primary" disabled="@(Model.Head.Status != PollStatus.Open)">@Ui.Icon("mail")<span>@L["Invite.Send"]</span></button>
+                    </div>
+                    <p class="mat-hint">@L[Model.Head.Status == PollStatus.Open ? "Invite.Anonymous" : "Invite.NotOpen"]</p>
+                </form>
+            </div>
+        </section>
+    }
 </div>
 
 <form method="post" asp-page-handler="Renew" asp-route-id="@Model.Id">

@@ -42,11 +42,11 @@ src/MatVote
   Data/                      Entities.cs (User, UserSession, Poll, Question, QuestionOption, Ballot, Answer, Draw, DrawWinner, VoterRoll, PollImage, SystemSetting), AppDbContext.cs, Migrations/
   Services/Polls/            THE business layer, static classes (permission check in every function, not in the pages):
                              PollAccess (owned polls only, by token for the link; StatusOf = Open with a passed ClosesAt is Closed; ResultsVisible), Outcome<T>,
-                             PollService (list/counts/recent, header of the tabs, create with the first question, update, open/close, duplicate, delete (soft), new token, reset, ballots list, take a ballot out, close expired),
+                             PollService (list/counts/recent, header of the tabs, create with the first question, update, open/close, duplicate, delete (soft), new token, reset, ballots list (+ answered questions per ballot), take a ballot out, close expired),
                              QuestionService (Check = the rules of every kind, Save with options kept by id (votes stay; another kind drops the answers), delete, move),
                              BallotService (the page of the link: Load with the voter's values and the shuffled options; Submit = every field checked against its question, one ballot per voter token),
                              ResultService (counting per kind, ties, draws, revision for the live update, CSV), DrawService (RandomNumberGenerator, winners stored with their labels),
-                             InviteService (addresses parsed, mails queued through MailService; addresses kept nowhere), VoteEndpoints (/v/{token}/qr.svg|png, /v/{token}/header) + Links (public address),
+                             InviteService (addresses parsed, mails queued through MailService; addresses kept nowhere), VoteEndpoints (/v/{token}/qr.svg|png, /v/{token}/header) + Links (public address; Short = without the scheme),
                              PollImageService (the optional header image: PNG/JPEG/WebP by magic bytes, never SVG, 5 MB; a table of its own so no poll query carries bytes; Poll.HeaderImageVersion in the address = cached for good)
   Services/Accounts/          Profiles (own account), UserAdmin (accounts for administrators; the last administrator stays)
   Services/Mail/MailService  MatSMTP through MailKit, queued in the background; off unless MATSMTP_HOST is set

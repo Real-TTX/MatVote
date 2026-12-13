@@ -16,6 +16,10 @@ public static class Links
     public static string Vote(string baseUrl, Guid token) => $"{baseUrl}/v/{token:D}";
 
     public static string Results(string baseUrl, Guid token) => $"{baseUrl}/v/{token:D}/results";
+
+    /// <summary>An address without its scheme, as people read it ("vote.example.com/v/…"): the link box of the tab Link and the presentation.</summary>
+    public static string Short(string url)
+        => url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ? url[8..] : url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ? url[7..] : url;
 }
 
 /// <summary>

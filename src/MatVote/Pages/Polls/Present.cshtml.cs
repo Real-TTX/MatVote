@@ -20,7 +20,7 @@ public sealed class PresentModel(AppDbContext db, InstanceService instance) : Ap
     public string Link { get; private set; } = string.Empty;
 
     /// <summary>The link without its scheme (shorter on the wall: "vote.example.org/v/…").</summary>
-    public string ShortLink => Link.Replace("https://", string.Empty, StringComparison.Ordinal).Replace("http://", string.Empty, StringComparison.Ordinal);
+    public string ShortLink => Links.Short(Link);
 
     public async Task<IActionResult> OnGetAsync()
     {

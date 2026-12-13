@@ -309,14 +309,41 @@ body:has(.mv-present) .mv-public-foot { display: none; }
 }
 
 /* ==== 13. Link (Share) + Ballots (owner: P5) ========================================================================= */
-.mv-copyrow { display: flex; gap: var(--mat-space-2); align-items: stretch; }
-.mv-copyrow .mat-input { flex: 1 1 auto; min-width: 0; }
+/* the tab Link: the link card and the QR code side by side (7/5), the mail under the link; a phone: link, QR code, mail */
+.mv-share { display: grid; gap: var(--mat-space-4); grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-areas: "link qr" "mail qr"; align-items: start; margin-bottom: var(--mat-space-5); }
+.mv-share__link { grid-area: link; }
+.mv-share__qr { grid-area: qr; }
+.mv-share__mail { grid-area: mail; }
+.mv-share__draft { margin-bottom: var(--mat-space-4); }
+.mv-share__body { display: grid; gap: var(--mat-space-4); }
+@media (max-width: 899px) {
+  .mv-share { grid-template-columns: minmax(0, 1fr); grid-template-areas: "link" "qr" "mail"; }
+}
+/* the link itself: the whole address readable (no scheme), in a soft box; the button row copies the full one */
+.mv-linkbox { display: grid; gap: var(--mat-space-2); }
+.mv-linkbox .mat-label, .mv-linkbox .mat-hint { margin: 0; }
+.mv-linkbox__row { display: flex; gap: var(--mat-space-2); align-items: center; }
+.mv-linkbox__row .mv-link { flex: 1 1 auto; min-width: 0; }
+.mv-link {
+  display: block; padding: var(--mat-space-3); background: var(--mat-surface-2); border-radius: var(--mat-radius);
+  font-family: var(--mat-mono); font-size: var(--mat-fs-sm); color: var(--mat-text); overflow-wrap: anywhere; user-select: all;
+}
+.mv-linkbox--results { padding-top: var(--mat-space-4); border-top: 1px solid var(--mat-border); }
+.mv-linkbox--results .mv-icon-line { font-weight: 600; }
+.mv-share__nomail { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mat-space-2) var(--mat-space-3); color: var(--mat-text-muted); font-size: var(--mat-fs-sm); }
+.mv-share__nomail .mv-icon-line > .mat-icon { color: var(--mat-text-muted); }
+@media (max-width: 599px) {
+  /* copy and share side by side, equal; open and present below */
+  .mv-share__actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .mv-share__actions .mat-btn { width: 100%; justify-content: center; }
+  .mv-share__actions .mat-btn[hidden] { display: none; }
+}
 .mv-qr { display: flex; flex-direction: column; align-items: center; gap: var(--mat-space-3); text-align: center; }
-.mv-qr__img { width: min(240px, 100%); height: auto; padding: var(--mat-space-3); background: #ffffff; border: 1px solid var(--mat-border); border-radius: var(--mat-radius); }
+.mv-qr__img { width: min(240px, 100%); height: auto; padding: var(--mat-space-3); background: #ffffff; border-radius: var(--mat-radius); box-shadow: var(--mat-shadow-1); }
 
-/* the note above the voter roll of a secret ballot */
-.mv-roll-note { display: flex; align-items: flex-start; gap: var(--mat-space-2); margin: 0 0 var(--mat-space-4); color: var(--mat-text-muted); }
-.mv-roll-note .mat-icon { flex: none; margin-top: 2px; color: var(--mat-accent-text); }
+/* the voter roll of a secret ballot: the note above it */
+.mv-roll-alert { margin-bottom: var(--mat-space-4); }
+.mv-roll-alert p { margin: 0; }
 
 /* ==== 14. Pages of the link: ballot, thanks, public results, public foot (owner: P6) ================================= */
 .mv-public-top {
