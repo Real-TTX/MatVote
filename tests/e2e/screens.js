@@ -113,7 +113,8 @@ async function shot(page, name, { full = true, top = full } = {}) {
     if (full) {
       for (let i = 0; i < 4; i++) {
         const extra = await page.evaluate(() => {
-          let most = 0;
+          // the document itself (the pages of the link scroll the document) or the tallest scrolling container (the shell scrolls in .mat-main)
+          let most = document.documentElement.scrollHeight - window.innerHeight;
           for (const el of document.querySelectorAll('body *')) {
             const oy = getComputedStyle(el).overflowY;
             if ((oy === 'auto' || oy === 'scroll') && el.clientHeight > 200) most = Math.max(most, el.scrollHeight - el.clientHeight);
@@ -179,6 +180,21 @@ async function confirmDialog(page) {
   await settle(page);
 }
 
+/** Fills the option rows of the options editor (creation and question editor): row i gets [text, note]; rows are added with the add button. */
+async function fillOptions(page, options) {
+  for (let i = 0; i < options.length; i++) {
+    const [text, note] = Array.isArray(options[i]) ? options[i] : [options[i], ''];
+    if ((await page.locator('input[name="OptionText"]').count()) <= i) await page.locator('[data-option-add]').click();
+    await page.locator('input[name="OptionText"]').nth(i).fill(text);
+    if (note) await page.locator('input[name="OptionNote"]').nth(i).fill(note);
+  }
+}
+
+/** Opens the folded box (<details>) that holds the given element. */
+async function unfold(page, selector) {
+  await page.$eval(selector, (el) => { for (let d = el.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true; });
+}
+
 const idOf = (url) => Number(new URL(url).searchParams.get('id'));
 
 /**
@@ -193,10 +209,12 @@ async function createPoll(page, p, { shootNew } = {}) {
   if (p.description) await page.fill('#Description', p.description);
   await pick(page, 'Kind', p.first.kind);
   if (p.first.text) await page.fill('#QuestionText', p.first.text);
-  if (p.first.options) await page.fill('#OptionsText', p.first.options.join('\n'));
+  if (p.first.fromVoters) await pick(page, 'DrawFromVoters', 'true');
+  if (p.first.options) await fillOptions(page, p.first.options);
   if (p.first.budget) await page.fill('#PointsBudget', String(p.first.budget));
   if (p.first.abstain) await setSwitch(page, 'AllowAbstain', true);
-  if (p.first.fromVoters) await setSwitch(page, 'DrawFromVoters', true);
+  // the settings are folded behind "Einstellungen anpassen"
+  await unfold(page, '#AllowChange');
   await pick(page, 'Results', p.results || 'AfterVote');
   await pick(page, 'Names', p.names || 'Anonymous');
   await setSwitch(page, 'AllowChange', p.allowChange !== false);
@@ -222,22 +240,14 @@ async function saveQuestion(page, pollId, questionId, q) {
   if (q.kind) await pick(page, 'Kind', q.kind);
   if (q.text) await page.fill('#Text', q.text);
   if (q.description) await page.fill('#Description', q.description);
-  if (q.options) {
-    for (let i = 0; i < q.options.length; i++) {
-      const [text, note] = Array.isArray(q.options[i]) ? q.options[i] : [q.options[i], ''];
-      const rows = page.locator('input[name="OptionText"]');
-      if ((await rows.count()) <= i) await page.locator('[data-option-add]').click();
-      await page.locator('input[name="OptionText"]').nth(i).fill(text);
-      if (note) await page.locator('input[name="OptionNote"]').nth(i).fill(note);
-    }
-  }
+  if (q.fromVoters !== undefined) await pick(page, 'DrawFromVoters', String(q.fromVoters));
+  if (q.options) await fillOptions(page, q.options);
   if (q.required !== undefined) await setSwitch(page, 'Required', q.required);
   if (q.shuffle !== undefined) await setSwitch(page, 'ShuffleOptions', q.shuffle);
   if (q.abstain !== undefined) await setSwitch(page, 'AllowAbstain', q.abstain);
   if (q.max !== undefined) await page.fill('#MaxChoices', String(q.max));
   if (q.budget !== undefined) await page.fill('#PointsBudget', String(q.budget));
   if (q.ratingMax !== undefined) await page.fill('#RatingMax', String(q.ratingMax));
-  if (q.fromVoters !== undefined) await setSwitch(page, 'DrawFromVoters', q.fromVoters);
   if (q.drawCount !== undefined) await page.fill('#DrawCount', String(q.drawCount));
   await save(page);
 }
@@ -250,7 +260,6 @@ async function saveQuestion(page, pollId, questionId, q) {
  *   · 'text' · true (join the draw) · null (leave empty)
  */
 async function fillBallot(page, { name, answers }) {
-  if (name && await page.locator('#VoterName').count()) await page.fill('#VoterName', name);
   const sections = page.locator('section.mv-question:has(fieldset.mv-question__set)');
   const n = await sections.count();
   for (let i = 0; i < n && i < answers.length; i++) {
@@ -272,9 +281,10 @@ async function fillBallot(page, { name, answers }) {
         const set = s.locator('fieldset.mv-rating', { hasText: text }).first();
         const max = await set.locator('input.mat-rating__input').count() - 1;
         const strip = set.locator('.mat-rating__stars');
-        await strip.scrollIntoViewIfNeeded(); // the mouse clicks in viewport coordinates
+        // a click by position inside the strip (Playwright scrolls it into view and waits until it stands still; a click measured by hand
+        // during a smooth scroll lands on the wrong row)
         const box = await strip.boundingBox();
-        await page.mouse.click(box.x + box.width * (stars - 0.5) / max, box.y + box.height / 2);
+        await strip.click({ position: { x: box.width * (stars - 0.5) / max, y: box.height / 2 } });
       }
     } else if (await s.locator('.mv-ranking').count()) {
       // the order of the hidden inputs is the ranking; the list is put into the wanted order (as dragging would)
@@ -289,12 +299,15 @@ async function fillBallot(page, { name, answers }) {
       if (a === true) await s.locator('label.mv-join').click();
     }
   }
+  // the name: at the top, or (a poll without names) under "join the draw", shown once the voter joins
+  const field = page.locator('input[name="VoterName"]:visible');
+  if (name && await field.count()) await field.first().fill(name);
 }
 
 async function submitBallot(page) {
-  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.locator('.mv-ballot__send button[type=submit]').click()]);
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.locator('.mv-ballot__bar button[type=submit]').click()]);
   await settle(page);
-  if (!(await page.locator('.mv-voted').count())) {
+  if (!(await page.locator('.mv-state').count())) {
     const errs = (await page.locator('.mat-error, .mat-alert').allInnerTexts()).map((t) => t.trim()).filter(Boolean);
     throw new Error('ballot not counted: ' + errs.join(' | '));
   }
@@ -674,6 +687,11 @@ const SUMMER_BALLOTS = [
     await go(page, `/Polls/Present?id=${polls.team.id}`);
     await page.waitForTimeout(500);
     await shot(page, '28-present');
+    // more than three questions start one by one; the same poll with all questions at once
+    await page.locator('[data-present-mode="all"]').click();
+    await page.waitForTimeout(400);
+    await shot(page, '28-present-all');
+    await page.evaluate(() => localStorage.removeItem('mv.present.mode')); // back to the default of each poll
     await go(page, `/Polls/Present?id=${polls.film.id}`);
     await page.waitForTimeout(500);
     await shot(page, '28-present-film');
@@ -702,7 +720,7 @@ const SUMMER_BALLOTS = [
         await shot(g.page, '36-ballot-draft');
         // the ballot sent without the required answers
         await go(g.page, `/v/${polls.team.token}`);
-        await g.page.locator('.mv-ballot__send button[type=submit]').click();
+        await g.page.locator('.mv-ballot__bar button[type=submit]').click();
         await settle(g.page, 800);
         await shot(g.page, '29-ballot-team-errors');
       }
@@ -720,6 +738,8 @@ const SUMMER_BALLOTS = [
     const v1 = voters[0].page;
     await go(v1, `/v/${polls.team.token}`);
     await shot(v1, '33-ballot-already');
+    await go(v1, `/v/${polls.team.token}?change=true`);
+    await shot(v1, '33-ballot-change');
     await go(v1, `/v/${polls.team.token}/results`);
     await shot(v1, '34-public-results');
     const v5 = voters[4].page; // the phone
