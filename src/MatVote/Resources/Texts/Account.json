@@ -1,5 +1,11 @@
 {
   "Account.Name": { "en": "Name", "de": "Name" },
+  "Account.Section.Person": { "en": "Person", "de": "Person" },
+  "Account.Section.Person.Text": { "en": "How others see you in MatVote.", "de": "So sehen dich andere in MatVote." },
+  "Account.Section.Language": { "en": "Language and time", "de": "Sprache und Zeit" },
+  "Account.Section.Language.Text": { "en": "The language of MatVote and the zone of its dates.", "de": "Die Sprache von MatVote und die Zone seiner Daten." },
+  "Account.Section.Look": { "en": "Appearance", "de": "Darstellung" },
+  "Account.Section.Look.Text": { "en": "Light or dark is switched in the menu.", "de": "Hell oder dunkel stellst du im Menü um." },
   "Account.Name.Required": { "en": "Please enter a name.", "de": "Bitte einen Namen eingeben." },
   "Account.Email": { "en": "Email address", "de": "E-Mail-Adresse" },
   "Account.Email.Invalid": { "en": "Please enter a valid email address.", "de": "Bitte eine gültige E-Mail-Adresse eingeben." },
@@ -19,7 +25,7 @@
   "Account.Login.BothRequired": { "en": "Please enter email address and password.", "de": "Bitte E-Mail-Adresse und Passwort eingeben." },
   "Account.Login.Remember": { "en": "Stay signed in on this device", "de": "Auf diesem Gerät angemeldet bleiben" },
   "Account.Login.Wrong": { "en": "The email address or the password is not right.", "de": "E-Mail-Adresse oder Passwort stimmen nicht." },
-  "Account.Login.Inactive": { "en": "This account is disabled.", "de": "Dieses Konto ist gesperrt." },
+  "Account.Login.Inactive": { "en": "This account is disabled.", "de": "Dieses Konto ist deaktiviert." },
   "Account.Login.NoAccount": { "en": "No account yet?", "de": "Noch kein Konto?" },
   "Account.Login.RegisterNow": { "en": "Register now", "de": "Jetzt registrieren" },
   "Account.Login.Sso": { "en": "Sign in with MatIdentity", "de": "Mit MatIdentity anmelden" },
@@ -32,12 +38,12 @@
 
   "Account.Register.Title": { "en": "Register", "de": "Registrieren" },
   "Account.Register.Heading": { "en": "Create an account", "de": "Konto erstellen" },
-  "Account.Register.Intro": { "en": "An account for your tasks, projects and teams.", "de": "Ein Konto für deine Aufgaben, Projekte und Teams." },
+  "Account.Register.Intro": { "en": "An account for your polls, surveys and draws.", "de": "Ein Konto für deine Abstimmungen, Umfragen und Ziehungen." },
   "Account.Register.Setup": { "en": "Set up MatVote", "de": "MatVote einrichten" },
   "Account.Register.SetupIntro": { "en": "The first account is the administrator of this installation.", "de": "Das erste Konto ist der Administrator dieser Installation." },
   "Account.Register.Closed": { "en": "Registration is closed. An administrator can create an account for you.", "de": "Die Registrierung ist geschlossen. Ein Administrator kann dir ein Konto anlegen." },
   "Account.Register.ToLogin": { "en": "To the sign-in", "de": "Zur Anmeldung" },
   "Account.Register.Submit": { "en": "Create account", "de": "Konto erstellen" },
   "Account.Register.HaveAccount": { "en": "Already have an account?", "de": "Schon ein Konto?" },
-  "Account.Register.Welcome": { "en": "Welcome to MatVote! Try the quick add: “Buy milk tomorrow 5pm p1”.", "de": "Willkommen bei MatVote! Probiere die Schnelleingabe: „Milch kaufen morgen 17 Uhr p1“." }
+  "Account.Register.Welcome": { "en": "Welcome to MatVote! Start with your first poll.", "de": "Willkommen bei MatVote! Leg gleich deine erste Abstimmung an." }
 }

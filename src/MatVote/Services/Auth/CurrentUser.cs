@@ -5,12 +5,12 @@ namespace MatVote.Services;
 /// <summary>What the pages need to know about the signed-in person, read once per request from the session (no query of its own).</summary>
 public sealed record UserSnapshot(long Id, string Email, string DisplayName, UserRole Role, string Theme, string Scheme, string TimeZone, string Language);
 
-/// <summary>The signed-in user of the request. Background work and the webhook have none (<see cref="Id"/> is <c>null</c>).</summary>
+/// <summary>The signed-in user of the request. Background work has none (<see cref="Id"/> is <c>null</c>).</summary>
 public sealed class CurrentUser(IHttpContextAccessor accessor)
 {
     public const string ItemKey = "MatVote.User";
 
-    /// <summary>Set by the webhook: the person the token belongs to (the audit columns name them).</summary>
+    /// <summary>Set by work without a request that acts for a person (the audit columns name them); nothing sets it today.</summary>
     public long? ActingUserId { get; set; }
 
     public UserSnapshot? Snapshot => accessor.HttpContext?.Items[ItemKey] as UserSnapshot;

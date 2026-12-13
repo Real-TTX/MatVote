@@ -7,9 +7,13 @@
     "en": "Export",
     "de": "Exportieren"
   },
+  "Data.Export.Sub": {
+    "en": "A JSON file with everything MatVote keeps about you.",
+    "de": "Eine JSON-Datei mit allem, was MatVote über dich speichert."
+  },
   "Data.Export.Text": {
-    "en": "Everything MatVote keeps about you in one JSON file: your account and settings, projects, tasks with sub-tasks and comments, labels, keywords, teams, webhooks, devices and sessions – without passwords, tokens or keys.",
-    "de": "Alles, was MatVote über dich speichert, in einer JSON-Datei: Konto und Einstellungen, Projekte, Aufgaben mit Unteraufgaben und Kommentaren, Labels, Schlüsselwörter, Teams, Webhooks, Geräte und Sitzungen – ohne Passwörter, Tokens oder Schlüssel."
+    "en": "Your account and settings, the polls you own with their questions, options, number of ballots and draws, and your sign-ins – without passwords, tokens or links. The answers of the voters are anonymous and not part of it: export them from the results of a poll as CSV.",
+    "de": "Dein Konto und deine Einstellungen, deine Abstimmungen mit Fragen, Optionen, der Zahl der Stimmen und den Ziehungen, dazu deine Anmeldungen – ohne Passwörter, Tokens oder Links. Die Antworten der Abstimmenden sind anonym und nicht dabei: Du exportierst sie in den Ergebnissen einer Abstimmung als CSV."
   },
   "Data.Export.Button": {
     "en": "Download (JSON)",
@@ -19,9 +23,13 @@
     "en": "Delete account",
     "de": "Konto löschen"
   },
+  "Data.Delete.Sub": {
+    "en": "For good, with all your polls.",
+    "de": "Endgültig, mit allen deinen Abstimmungen."
+  },
   "Data.Delete.Text": {
-    "en": "Deletes your account for good: your projects, tasks, labels, keywords, webhooks and comments. Team projects stay with the team; a team without other members goes. This cannot be undone – download your data first if you want to keep it.",
-    "de": "Löscht dein Konto endgültig: deine Projekte, Aufgaben, Labels, Schlüsselwörter, Webhooks und Kommentare. Team-Projekte bleiben beim Team; ein Team ohne weitere Mitglieder wird gelöscht. Das lässt sich nicht rückgängig machen – lade deine Daten vorher herunter, wenn du sie behalten willst."
+    "en": "Your account goes, and with it every poll you own: its questions, ballots and draws. Their links stop working. This cannot be undone – download your data first if you want to keep it.",
+    "de": "Dein Konto wird gelöscht und mit ihm jede deiner Abstimmungen: ihre Fragen, Stimmen und Ziehungen. Ihre Links funktionieren dann nicht mehr. Das lässt sich nicht rückgängig machen – lade deine Daten vorher herunter, wenn du sie behalten willst."
   },
   "Data.Delete.Password": {
     "en": "Your password",

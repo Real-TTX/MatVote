@@ -66,4 +66,23 @@ public sealed class AccountTests
         Assert.Equal("oled", saved.Scheme);
         Assert.False(await Profiles.SetThemeAsync(t.Db, bob.Id, "pink"));
     }
+
+    [DbFact]
+    public async Task RegisteringSignsInAndCountsAsTheLastSignIn()
+    {
+        await using var t = await TestDatabase.CreateAsync();
+        var admin = await t.AddUserAsync("Ada", UserRole.Admin);
+        var accounts = new AccountService(t.Db, new PasswordService());
+
+        var before = DateTime.UtcNow.AddSeconds(-1);
+        var (self, error) = await accounts.RegisterAsync("carla@example.com", "Carla", "a long password 1", signsIn: true);
+        Assert.Null(error);
+        Assert.NotNull(self!.LastLoginDate);
+        Assert.True(self.LastLoginDate >= before);
+
+        // an account an administrator creates has not been used yet
+        var (created, errors) = await UserAdmin.CreateAsync(t.Db, accounts, admin.Id, new UserInput("Dan", "dan@example.com", UserRole.User, true, "a long password 2"), null, null);
+        Assert.Empty(errors);
+        Assert.Null(created!.LastLoginDate);
+    }
 }

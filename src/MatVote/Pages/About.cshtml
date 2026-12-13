@@ -6,6 +6,7 @@
     ViewData["Width"] = "narrow";
 }
 
+@* what this is and which build: the mark, the name, one line; the version; the family and the author at the foot *@
 <div class="mat-card">
     <div class="mat-card__body mv-about">
         <div class="mv-about__head">
@@ -20,23 +21,24 @@
             <dt>@L["About.Channel"]</dt><dd>@L["About.Channel." + Model.Channel]</dd>
         </dl>
     </div>
+    <div class="mat-card__foot mv-about__foot">
+        <p>@L["About.Family"]</p>
+        <p>@L["About.Author"]</p>
+    </div>
 </div>
 
+@* the kinds of questions: a read-only list on the icon tiles of the editor *@
 <div class="mat-card">
-    <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("ballot")@L["About.Kinds"]</h2></div>
+    <div class="mat-card__head"><h2 class="mat-card__title">@L["About.Kinds"]</h2></div>
     <div class="mat-card__body">
         <ul class="mv-kinds">
             @foreach (var kind in QuestionService.Kinds)
             {
-                <li>@Ui.Icon(QuestionService.Icon(kind))<span><strong>@L["Kind." + kind]</strong> <span class="mat-muted">@L["Kind." + kind + ".Hint"]</span></span></li>
+                <li>
+                    <span class="mv-icon-tile mv-icon-tile--md">@Ui.Icon(QuestionService.Icon(kind))</span>
+                    <span><strong>@L["Kind." + kind]</strong><span class="mat-muted">@L["Kind." + kind + ".Hint"]</span></span>
+                </li>
             }
         </ul>
-    </div>
-</div>
-
-<div class="mat-card">
-    <div class="mat-card__body">
-        <p>@L["About.Family"]</p>
-        <p class="mat-muted">@L["About.Author"]</p>
     </div>
 </div>

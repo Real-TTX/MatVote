@@ -188,7 +188,7 @@ public static class UserAdmin
         return new UserSaved([], EndSessions: !input.IsActive || newPassword);
     }
 
-    /// <summary>Deletes an account for good (GDPR Art. 17, the same as when the person deletes it); the sessions end first. Team projects stay with their teams.</summary>
+    /// <summary>Deletes an account for good (GDPR Art. 17, the same as when the person deletes it); the sessions end first. The polls the person owns go with it (questions, ballots, draws).</summary>
     public static async Task<UserDeleted> DeleteAsync(AppDbContext db, SessionService sessions, AccountDataService accountData, long actorId, long id, CancellationToken ct = default)
     {
         if (!await IsAdminAsync(db, actorId, ct))

@@ -65,6 +65,17 @@ public sealed partial class TextCatalogTests
     [InlineData("About.Channel.Nightly")]
     public void Keys_built_at_run_time_exist(string key) => Assert.True(TextCatalog.Entries.ContainsKey(key), key);
 
+    // the catalog began as a copy of a task app: none of its words (projects, tasks, labels, webhooks, the quick add) belongs to MatVote
+    [Fact]
+    public void No_text_speaks_of_another_app()
+    {
+        var foreign = TextCatalog.Files()
+            .Where(f => f.Texts.Values.Any(t => ForeignRegex().IsMatch(t)))
+            .Select(f => f.Key)
+            .ToList();
+        Assert.Empty(foreign);
+    }
+
     [Fact]
     public void The_language_changes_the_text()
     {
@@ -79,6 +90,9 @@ public sealed partial class TextCatalogTests
     // L["Key"], L["Key", ...], Text.T("Key"), t('Js.Key'), and the keys written as plain strings in a ternary (L[x ? "A.B" : "C.D"]): every quoted Area.Thing of the catalog's areas
     [GeneratedRegex("""["'](?<key>(Common|Shell|Menu|Settings|Password|Admin|Account|Share|About|Users|System|Connections|Lists|Landing|Errors|Js|Polls|Questions|Vote|Results|Kind|Draw|Invite|Present|Ballots|Csv|Data)\.[A-Za-z0-9.]+)["']""")]
     private static partial Regex KeyRegex();
+
+    [GeneratedRegex(@"\b(projects?|projekte?n?|tasks?|sub-tasks?|aufgaben?|unteraufgaben?|labels?|webhooks?|quick add|schnelleingabe)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex ForeignRegex();
 
     [GeneratedRegex(@"\{\d+\}")]
     private static partial Regex PlaceholderRegex();

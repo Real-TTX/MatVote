@@ -10,7 +10,7 @@
 
     @if (Model.Items.Count == 0)
     {
-        <partial name="_Empty" model="@(new EmptyStateModel("user-circle", L[Model.Toolbar.Total == 0 ? "Users.NoMatch" : "Users.NoMatch"].Value, L[Model.Toolbar.Total == 0 ? "Lists.ChangeTools" : "Lists.ChangeTools"].Value, Model.Toolbar.Total == 0, "/Admin/Users/Edit", L["Users.New"].Value, Model.Toolbar.UrlReset()))" />
+        <partial name="_Empty" model="@(new EmptyStateModel("user-circle", L["Users.NoMatch"].Value, L["Lists.ChangeTools"].Value, Model.Toolbar.Total == 0, "/Admin/Users/Edit", L["Users.New"].Value, Model.Toolbar.UrlReset()))" />
     }
     else
     {
@@ -22,11 +22,11 @@
                 @foreach (var u in Model.Items)
                 {
                     <tr>
-                        <td data-label="@L["Users.Col.User"]"><div class="mat-table__name"><span class="mat-avatar mat-avatar--sm" aria-hidden="true">@Ui.Initials(u.DisplayName)</span><span><a href="/Admin/Users/Edit?id=@u.Id">@u.DisplayName</a><small class="mat-mono">@u.Email</small></span></div></td>
-                        <td data-label="@L["Users.Col.Role"]"><span class="mat-pill @(u.Role == UserRole.Admin ? "mat-pill--accent" : "mat-pill--plain")">@L[u.Role == UserRole.Admin ? "Common.Role.Admin" : "Common.Role.User"]</span></td>
-                        <td data-label="@L["Common.Status"]">@if (!u.IsActive) { <span class="mat-pill mat-pill--error">@L["Users.Disabled"]</span> } else if (u.Locked) { <span class="mat-pill mat-pill--warn">@L["Users.Locked"]</span> } else { <span class="mat-pill mat-pill--ok">@L["Common.Active"]</span> }</td>
-                        <td data-label="@L["Users.Col.LastLogin"]" class="mat-mono mat-hide-md">@(u.LastLogin is null ? L["Common.Never"].Value : Dates.Stamp(u.LastLogin, Model.Zone))</td>
-                        <td data-label="@L["Polls.Title"]" class="mat-num mat-mono mat-hide-sm">@u.Polls</td>
+                        <td data-label="@L["Users.Col.User"]"><div class="mat-table__name"><span class="mat-avatar mat-avatar--sm" aria-hidden="true">@Ui.Initials(u.DisplayName)</span><span><a href="/Admin/Users/Edit?id=@u.Id">@u.DisplayName</a><small class="mat-muted">@u.Email</small></span></div></td>
+                        <td data-label="@L["Users.Col.Role"]">@if (u.Role == UserRole.Admin) { <span class="mat-pill mat-pill--accent">@L["Common.Role.Admin"]</span> } else { @L["Common.Role.User"] }</td>
+                        <td data-label="@L["Common.Status"]" class="@(u.IsActive && !u.Locked ? "mv-cell-none" : null)">@if (!u.IsActive) { <span class="mat-pill mat-pill--error">@L["Users.Disabled"]</span> } else if (u.Locked) { <span class="mat-pill mat-pill--warn" data-tip="@L["Users.Locked.Hint"]">@L["Users.Locked"]</span> }</td>
+                        <td data-label="@L["Users.Col.LastLogin"]" class="mat-hide-md">@if (u.LastLogin is null) { <span class="mat-muted">@L["Common.Never"]</span> } else { <span class="mv-date">@Dates.StampRelative(u.LastLogin, Model.Zone)</span> }</td>
+                        <td data-label="@L["Polls.Title"]" class="mat-num mv-count mat-hide-sm">@u.Polls</td>
                         <td class="mat-table__cell-actions"><div class="mat-table__actions"><a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="/Admin/Users/Edit?id=@u.Id" aria-label="@L["Common.EditNamed", u.DisplayName]" data-tip="@L["Common.Edit"]">@Ui.Icon("edit")</a></div></td>
                     </tr>
                 }

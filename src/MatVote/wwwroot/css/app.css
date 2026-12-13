@@ -304,13 +304,34 @@ body.mv-public-body { min-height: 100vh; min-height: 100dvh; display: flex; flex
 }
 
 /* ==== 15. Account, admin, About, error (owner: P7) =================================================================== */
-.mv-about { display: grid; gap: var(--mat-space-4); }
+/* forms of one card in sections (profile, user): the words of a section a little narrower than MatUi's 16rem, so two fields still fit beside each other on a narrow page */
+.mv-sections .mat-form__section { grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); }
+.mv-sections .mat-form__section-head h2 { margin: 0; font-size: var(--mat-fs-md); }
+.mv-sections .mat-form__section-head p { margin: 0; }
+.mv-sections .mat-form__section:last-child { padding-bottom: 0; }
+@media (max-width: 900px) { .mv-sections .mat-form__section { grid-template-columns: minmax(0, 1fr); } }
+/* your data: the title with its one sentence, the details readable in length */
+.mv-data .mat-card__title { margin: 0; }
+.mv-data .mat-card__sub { margin: var(--mat-space-1) 0 0; }
+.mv-data .mat-card__body > p { margin: 0 0 var(--mat-space-4); max-width: 70ch; }
+/* users: an active account has no status (only the exceptions show); on a phone card its empty line goes */
+@media (max-width: 720px) { .mat-table td.mv-cell-none { display: none; } }
+/* About */
+.mv-about { display: grid; gap: var(--mat-space-5); }
 .mv-about__head { display: flex; align-items: center; gap: var(--mat-space-4); }
 .mv-about__head h2 { margin: 0; }
 .mv-about__head p { margin: 0; color: var(--mat-text-muted); }
-.mv-kinds { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--mat-space-3); }
+.mv-about__foot { display: grid; gap: var(--mat-space-1); color: var(--mat-text-muted); font-size: var(--mat-fs-sm); }
+.mv-about__foot p { margin: 0; }
+.mv-kinds { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--mat-space-4); }
 .mv-kinds li { display: flex; gap: var(--mat-space-3); align-items: flex-start; }
-.mv-kinds .mat-icon { color: var(--mat-accent-text); flex: none; margin-top: 2px; }
+.mv-kinds li > span:last-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mv-kinds strong { font-weight: 600; }
+.mv-kinds .mat-muted { font-size: var(--mat-fs-sm); }
+/* the error page: the state card, as wide as a sign-in card */
+.mv-error { width: min(34rem, 100%); margin-inline: auto; }
+.mv-public .mv-error { margin-top: var(--mat-space-8); }
+.mat-page .mv-error { margin-top: var(--mat-space-6); }
 
 /* ==== 16. Offline, no-zoom, standalone (owner: P1) =================================================================== */
 /* the state in the top bar: "Offline" (a click tries again) */
