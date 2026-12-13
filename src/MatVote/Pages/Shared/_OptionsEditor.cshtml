@@ -1,0 +1,58 @@
+@model MatVote.Pages.Polls.OptionsEditorModel
+@*
+    The ONE editor of the options (creation of a poll, question editor): numbered rows of an option and its note, each with up, down and remove (poll-edit.js;
+    every row keeps its hidden OptionId, so a moved or renamed option keeps its votes), the add button, and a folded box to paste many at once.
+    Without the script the empty rows and the paste box do the job.
+*@
+@{
+    var i = 0;
+}
+<fieldset class="mat-field mat-fieldset @(Model.Error is null ? "" : "is-invalid")" id="Options">
+    <legend class="mat-legend">@L["Questions.Field.Options"]</legend>
+    <ol class="mv-options" data-options aria-describedby="@(Model.Hint is null ? "Options-error" : "Options-hint Options-error")" data-label="@L["Questions.Option.Label", "{0}"]" data-note-label="@L["Questions.Option.NoteLabel", "{0}"]">
+        @foreach (var o in Model.Rows)
+        {
+            i++;
+            <li class="mv-option" data-option>
+                <span class="mv-option__num" aria-hidden="true">@i</span>
+                <input type="hidden" name="OptionId" value="@o.Id" />
+                <div class="mv-option__fields">
+                    <input class="mat-input" name="OptionText" value="@o.Text" maxlength="200" aria-label="@L["Questions.Option.Label", i]" placeholder="@L["Questions.Option.Placeholder"]" />
+                    <input class="mat-input mv-option__note" name="OptionNote" value="@o.Note" maxlength="500" aria-label="@L["Questions.Option.NoteLabel", i]" placeholder="@L["Questions.Option.NotePlaceholder"]" />
+                </div>
+                <div class="mv-option__tools">
+                    <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" data-option-up aria-label="@L["Questions.Up"]" data-tip="@L["Questions.Up"]">@Ui.Icon("arrow-up")</button>
+                    <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" data-option-down aria-label="@L["Questions.Down"]" data-tip="@L["Questions.Down"]">@Ui.Icon("arrow-down")</button>
+                    <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" data-option-remove aria-label="@L["Questions.Option.Remove"]" data-tip="@L["Questions.Option.Remove"]">@Ui.Icon("x")</button>
+                </div>
+            </li>
+        }
+    </ol>
+    <template data-option-template>
+        <li class="mv-option" data-option>
+            <span class="mv-option__num" aria-hidden="true"></span>
+            <input type="hidden" name="OptionId" value="" />
+            <div class="mv-option__fields">
+                <input class="mat-input" name="OptionText" value="" maxlength="200" aria-label="@L["Questions.Option.Label", "#"]" placeholder="@L["Questions.Option.Placeholder"]" />
+                <input class="mat-input mv-option__note" name="OptionNote" value="" maxlength="500" aria-label="@L["Questions.Option.NoteLabel", "#"]" placeholder="@L["Questions.Option.NotePlaceholder"]" />
+            </div>
+            <div class="mv-option__tools">
+                <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" data-option-up aria-label="@L["Questions.Up"]" data-tip="@L["Questions.Up"]">@Ui.Icon("arrow-up")</button>
+                <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" data-option-down aria-label="@L["Questions.Down"]" data-tip="@L["Questions.Down"]">@Ui.Icon("arrow-down")</button>
+                <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" data-option-remove aria-label="@L["Questions.Option.Remove"]" data-tip="@L["Questions.Option.Remove"]">@Ui.Icon("x")</button>
+            </div>
+        </li>
+    </template>
+    <button type="button" class="mat-btn mat-btn--ghost mv-option-add" data-option-add hidden>@Ui.Icon("plus")<span>@L["Questions.Option.Add"]</span></button>
+    @if (Model.Hint is not null)
+    {
+        <span class="mat-hint" id="Options-hint">@Model.Hint</span>
+    }
+    <span class="mat-error" id="Options-error" aria-live="polite">@Model.Error</span>
+</fieldset>
+<details class="mat-collapse mv-bulk" open="@Model.BulkOpen">
+    <summary>@Ui.Icon("list")<span>@L["Questions.Field.Bulk"]</span>@Ui.Icon("chevron-down", "mat-accordion__chev")</summary>
+    <div class="mat-accordion__body">
+        <mv-field name="@Model.BulkName" kind="textarea" label="@L["Questions.Field.BulkLines"]" value="@Model.Bulk" rows="4" optional hint="@L["Questions.Field.Bulk.Hint"]" />
+    </div>
+</details>

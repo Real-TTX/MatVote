@@ -36,7 +36,14 @@ public sealed class EditModel(AppDbContext db) : AppPageModel
 
     [BindProperty] public string QuestionText { get; set; } = string.Empty;
 
+    /// <summary>The paste box of the options editor (one option per line), added after the rows.</summary>
     [BindProperty] public string OptionsText { get; set; } = string.Empty;
+
+    [BindProperty] public List<string> OptionId { get; set; } = [];
+
+    [BindProperty] public List<string> OptionText { get; set; } = [];
+
+    [BindProperty] public List<string> OptionNote { get; set; } = [];
 
     [BindProperty] public int PointsBudget { get; set; } = 10;
 
@@ -58,15 +65,74 @@ public sealed class EditModel(AppDbContext db) : AppPageModel
     /// <summary>The address of the header image the poll has now, or null.</summary>
     public string? HeaderImageUrl { get; private set; }
 
-    public List<Choice> KindChoices { get; } = QuestionService.Kinds
-        .Select(k => new Choice(k.ToString(), Text.T("Kind." + k), Text.T("Kind." + k + ".Hint"), Icon: QuestionService.Icon(k))).ToList();
+    public List<Choice> KindChoices { get; } = KindTiles();
+
+    public List<Choice> DrawSources { get; } = DrawSourceChoices();
 
     public List<Choice> ResultChoices { get; } = Enum.GetValues<ResultVisibility>().Select(r => new Choice(r.ToString(), Text.T("Polls.Results." + r))).ToList();
 
-    public List<Choice> NameChoices { get; } = Enum.GetValues<VoterNames>().Select(n => new Choice(n.ToString(), Text.T("Polls.Names." + n))).ToList();
+    /// <summary>The ways to name the voters, as cards with an icon and a sentence; with ballots, the ones across the secret boundary are locked (<see cref="NamesLocked"/>).</summary>
+    public List<Choice> NameChoices { get; private set; } = NameCards(null, 0);
+
+    /// <summary>Some ways to name the voters are locked because the poll has ballots.</summary>
+    public bool NamesLocked => NameChoices.Any(c => c.Disabled);
+
+    /// <summary>The rows of the options editor (the first question of a new poll).</summary>
+    public List<OptionInput> Rows { get; private set; } = OptionsEditorModel.Padded([], 3);
+
+    /// <summary>The settings in one line, while they are folded on the creation ("Results after voting · anonymous · ...").</summary>
+    public string SettingsSummary => Summary(Results, Names, AllowChange, ClosesDate, ClosesTime);
+
+    /// <summary>The folded settings of the creation open by themselves when one of them has an error.</summary>
+    public bool SettingsOpen => SettingsFields.Any(f => ModelState[f]?.Errors.Count > 0);
 
     /// <summary>The kinds whose first question needs options (the field is shown only for them).</summary>
     public static string OptionKinds => string.Join(',', QuestionService.Kinds.Where(k => QuestionService.HasOptions(k)));
+
+    private static readonly string[] SettingsFields = [nameof(Results), nameof(Names), nameof(AllowChange), nameof(ClosesDate), nameof(ClosesTime)];
+
+    /// <summary>The kinds as compact tiles; each is described by its sentence under the tiles (<c>Kind-hint-X</c>).</summary>
+    public static List<Choice> KindTiles() => QuestionService.Kinds
+        .Select(k => new Choice(k.ToString(), Text.T("Kind." + k), Text.T("Kind." + k + ".Hint"), Icon: QuestionService.Icon(k), DescribedBy: "Kind-hint-" + k)).ToList();
+
+    /// <summary>Where a draw draws from: a list (the options) or everyone who joins.</summary>
+    public static List<Choice> DrawSourceChoices() =>
+    [
+        new("false", Text.T("Questions.DrawSource.List")),
+        new("true", Text.T("Questions.DrawSource.Voters"), Text.T("Questions.DrawSource.Voters.Hint")),
+    ];
+
+    /// <summary>
+    /// The ways to name the voters. A poll with ballots cannot cross the boundary of the secret ballot (the business layer refuses it): a secret one locks the other three,
+    /// any other locks the secret one; the locked ones point to the hint <c>Names-locked</c>.
+    /// </summary>
+    public static List<Choice> NameCards(VoterNames? stored, int ballots) => Enum.GetValues<VoterNames>()
+        .Select(n =>
+        {
+            var locked = stored is { } s && ballots > 0 && (n == VoterNames.Secret) != (s == VoterNames.Secret);
+            return new Choice(n.ToString(), Text.T("Polls.Names." + n), Text.T("Polls.Names." + n + ".Hint"), Icon: NameIcon(n), Disabled: locked, DescribedBy: locked ? "Names-locked" : null);
+        })
+        .ToList();
+
+    private static string NameIcon(VoterNames names) => names switch
+    {
+        VoterNames.Optional => "user",
+        VoterNames.Required => "user-circle",
+        VoterNames.Secret => "lock",
+        _ => "eye-off",
+    };
+
+    /// <summary>The settings in one line: who sees the results, the names, a changeable vote, the end.</summary>
+    public static string Summary(string results, string names, bool allowChange, string closesDate, string closesTime)
+    {
+        var r = Enum.TryParse<ResultVisibility>(results, out var rv) && Enum.IsDefined(rv) ? rv : ResultVisibility.AfterVote;
+        var n = Enum.TryParse<VoterNames>(names, out var nv) && Enum.IsDefined(nv) ? nv : VoterNames.Anonymous;
+        var end = Dates.ParseIso(closesDate) is { } day
+            ? Text.T("Polls.Settings.Ends", Dates.Short(day) + (Dates.ParseTime(closesTime) is { } time ? " " + Dates.Time(time) : string.Empty))
+            : Text.T("Polls.Settings.NoEnd");
+        string[] parts = [Text.T("Polls.Settings.Results." + r), Text.T("Polls.Settings.Names." + n), Text.T(allowChange ? "Polls.Settings.Change" : "Polls.Settings.NoChange"), end];
+        return string.Join(" · ", parts);
+    }
 
     public async Task<IActionResult> OnGetAsync()
     {
@@ -91,6 +157,7 @@ public sealed class EditModel(AppDbContext db) : AppPageModel
         (ClosesDate, ClosesTime) = Dates.ToFields(p.ClosesAt, Me.TimeZone);
         HeaderImageUrl = PollImageService.Url(p);
         Head = await PollService.HeaderAsync(db, UserId, id, HttpContext.RequestAborted);
+        NameChoices = NameCards(p.Names, Head?.Ballots ?? 0);
         return Page();
     }
 
@@ -142,7 +209,7 @@ public sealed class EditModel(AppDbContext db) : AppPageModel
         }
 
         var kind = QuestionService.ParseKind(Kind) ?? QuestionKind.SingleChoice;
-        var options = OptionsText.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Select(o => new OptionInput(null, o, null)).ToList();
+        var options = OptionsEditorModel.Posted(OptionId, OptionText, OptionNote, OptionsText);
         var first = new QuestionInput(kind, QuestionText, null, Required: true, ShuffleOptions: false, AllowAbstain, MaxChoices: null, PointsBudget, RatingMax: 5, DrawCount: 1, DrawFromVoters, options);
         var created = await PollService.CreateAsync(db, UserId, input, first, OpenNow, HttpContext.RequestAborted);
         if (!created.Ok)
@@ -239,7 +306,7 @@ public sealed class EditModel(AppDbContext db) : AppPageModel
     {
         nameof(PollInput.ClosesAt) => nameof(ClosesDate),
         nameof(QuestionInput.Text) => nameof(QuestionText),
-        nameof(QuestionInput.Options) => nameof(OptionsText),
+        nameof(QuestionInput.Options) => "Options",
         nameof(QuestionInput.PointsBudget) => nameof(PointsBudget),
         null => string.Empty,
         _ => field,
@@ -256,6 +323,14 @@ public sealed class EditModel(AppDbContext db) : AppPageModel
             }
 
             HeaderImageUrl = (await PollService.GetAsync(db, UserId, id, HttpContext.RequestAborted)) is { } detail ? PollImageService.Url(detail.Poll) : null;
+            NameChoices = NameCards(Head.Names, Head.Ballots);
+        }
+        else
+        {
+            // the pasted lines become rows (shown once, not again in the paste box)
+            Rows = OptionsEditorModel.Padded(OptionsEditorModel.Posted(OptionId, OptionText, OptionNote, OptionsText), 3);
+            OptionsText = string.Empty;
+            ModelState.Remove(nameof(OptionsText));
         }
 
         return Page();

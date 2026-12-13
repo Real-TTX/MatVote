@@ -48,6 +48,56 @@ public sealed class UiTests
     }
 
     [Fact]
+    public void The_folded_settings_say_in_one_line_what_is_set()
+    {
+        Assert.Equal("Ergebnisse nach der Stimmabgabe · anonym · Stimme änderbar · kein Enddatum",
+            Languages.In("de", () => Pages.Polls.EditModel.Summary("AfterVote", "Anonymous", true, "", "")));
+        Assert.Equal("results only for you · secret ballot · vote cannot be changed · ends Fri 18 Dec 18:00",
+            Languages.In("en", () => Pages.Polls.EditModel.Summary("OwnerOnly", "Secret", false, "2026-12-18", "18:00")));
+        // nonsense from the form falls back to the defaults
+        Assert.StartsWith("results after voting · anonymous", Languages.In("en", () => Pages.Polls.EditModel.Summary("99", "x", true, "", "")));
+    }
+
+    [Fact]
+    public void With_ballots_the_names_cannot_cross_the_secret_boundary()
+    {
+        Assert.DoesNotContain(Pages.Polls.EditModel.NameCards(VoterNames.Anonymous, 0), c => c.Disabled);
+        Assert.DoesNotContain(Pages.Polls.EditModel.NameCards(null, 5), c => c.Disabled);
+
+        var open = Pages.Polls.EditModel.NameCards(VoterNames.Optional, 3);
+        Assert.Equal(["Secret"], open.Where(c => c.Disabled).Select(c => c.Value));
+        Assert.Equal("Names-locked", open.Single(c => c.Disabled).DescribedBy);
+
+        var secret = Pages.Polls.EditModel.NameCards(VoterNames.Secret, 3);
+        Assert.Equal(["Anonymous", "Optional", "Required"], secret.Where(c => c.Disabled).Select(c => c.Value));
+        Assert.All(secret, c => Assert.NotNull(c.Hint));
+    }
+
+    [Fact]
+    public void The_kind_of_a_question_that_exists_opens_only_when_it_changes_or_has_an_error()
+    {
+        Assert.True(Pages.Polls.QuestionModel.KindIsOpen(null, "SingleChoice", false));
+        Assert.False(Pages.Polls.QuestionModel.KindIsOpen(QuestionKind.Rating, "Rating", false));
+        Assert.True(Pages.Polls.QuestionModel.KindIsOpen(QuestionKind.Rating, "Draw", false));
+        Assert.True(Pages.Polls.QuestionModel.KindIsOpen(QuestionKind.Rating, "Rating", true));
+        Assert.False(Pages.Polls.QuestionModel.KindIsOpen(QuestionKind.Rating, "nonsense", false));
+    }
+
+    [Fact]
+    public void The_options_editor_takes_the_rows_in_order_then_the_pasted_lines()
+    {
+        var posted = Pages.Polls.OptionsEditorModel.Posted(["7", "", "x"], ["Dune", "  ", "Matrix"], ["2021", "", ""], "Amélie\n\n Alien \n");
+        Assert.Equal(["Dune", "Matrix", "Amélie", "Alien"], posted.Select(o => o.Text));
+        Assert.Equal([7L, null, null, null], posted.Select(o => o.Id));
+        Assert.Equal("2021", posted[0].Note);
+
+        Assert.Equal(3, Pages.Polls.OptionsEditorModel.Padded([], 3).Count);
+        Assert.Equal(5, Pages.Polls.OptionsEditorModel.Padded(posted).Count); // one empty row more than filled
+        Assert.False(new Pages.Polls.OptionsEditorModel([], null, " ", null).BulkOpen);
+        Assert.True(new Pages.Polls.OptionsEditorModel([], null, "Dune", null).BulkOpen);
+    }
+
+    [Fact]
     public void The_pill_of_a_state_is_a_dot_and_a_word_and_only_an_open_poll_pulses()
     {
         Assert.Equal("mat-pill mat-pill--ok", Ui.Status(PollStatus.Open).Class);

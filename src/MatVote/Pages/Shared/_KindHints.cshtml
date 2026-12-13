@@ -1,0 +1,10 @@
+@*
+    The sentence of the chosen kind under the compact kind tiles (creation and question editor). Pure CSS shows the one of the checked tile (app.css section 9,
+    .mv-kind:has(...)), so it works without the script too; each tile is described by its sentence (aria-describedby Kind-hint-X).
+*@
+<div class="mv-kind-hints">
+    @foreach (var k in QuestionService.Kinds)
+    {
+        <p class="mat-hint mv-kind-hint" id="Kind-hint-@k" data-kind="@k">@L["Kind." + k + ".Hint"]</p>
+    }
+</div>

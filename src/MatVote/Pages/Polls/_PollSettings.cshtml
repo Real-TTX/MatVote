@@ -1,0 +1,28 @@
+@model (MatVote.Pages.Polls.EditModel Page, string Group)
+@*
+    The settings of a poll in two groups (the tab General shows them as two cards, the creation inside one folded box):
+    - "who":     how voters are named (cards with an icon and a sentence; locked across the secret boundary once there are ballots), may they change their vote
+    - "results": who sees the results, when it ends
+*@
+@{
+    var m = Model.Page;
+}
+@if (Model.Group == "who")
+{
+    <div class="mv-names">
+        <mv-field name="Names" kind="choices" label="@L["Polls.Field.Names"]" value="@m.Names" options="m.NameChoices" />
+        @if (m.NamesLocked)
+        {
+            <p class="mat-hint" id="Names-locked">@Ui.Icon("lock")<span>@L["Polls.Names.Locked"]</span></p>
+        }
+    </div>
+    <mv-field name="AllowChange" kind="check" label="@L["Polls.Field.AllowChange"]" value="@m.AllowChange.ToString()" hint="@L["Polls.Field.AllowChange.Hint"]" />
+}
+else
+{
+    <mv-field name="Results" kind="radios" label="@L["Polls.Field.Results"]" value="@m.Results" options="m.ResultChoices" hint="@L["Polls.Field.Results.Hint"]" />
+    <div class="mat-form__grid mv-closes">
+        <mv-field name="ClosesDate" kind="date" label="@L["Polls.Field.ClosesDate"]" value="@m.ClosesDate" optional hint="@L["Polls.Field.ClosesDate.Hint"]" />
+        <mv-field name="ClosesTime" kind="time" label="@L["Polls.Field.ClosesTime"]" value="@m.ClosesTime" optional />
+    </div>
+}

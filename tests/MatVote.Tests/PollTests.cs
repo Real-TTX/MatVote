@@ -185,6 +185,7 @@ public sealed class PollTests
         await BallotService.SubmitAsync(t.Db, poll.Token, Guid.NewGuid(), Ballot((BallotService.Field(q.Id), [Option(q, "Pizza")])));
         await BallotService.SubmitAsync(t.Db, poll.Token, Guid.NewGuid(), Ballot((BallotService.Field(q.Id), [Option(q, "Tacos")])));
         Assert.True(await QuestionService.HasAnswersAsync(t.Db, q.Id));
+        Assert.Equal(2, await QuestionService.AnswerCountAsync(t.Db, q.Id));
 
         var pizza = q.Options.Single(o => o.Text == "Pizza");
         var sushi = q.Options.Single(o => o.Text == "Sushi");
@@ -199,6 +200,7 @@ public sealed class PollTests
         // another kind: the answers of the old one go
         Assert.True((await QuestionService.SaveAsync(t.Db, alice.Id, poll.Id, q.Id, Question(QuestionKind.YesNo))).Ok);
         Assert.False(await QuestionService.HasAnswersAsync(t.Db, q.Id));
+        Assert.Equal(0, await QuestionService.AnswerCountAsync(t.Db, q.Id));
 
         // the last question stays
         Assert.False((await QuestionService.DeleteAsync(t.Db, alice.Id, poll.Id, q.Id)).Ok);

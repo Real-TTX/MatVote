@@ -67,6 +67,12 @@ public sealed partial class TextCatalogTests
     [InlineData("Polls.View.Draft.Sub")]
     [InlineData("Polls.View.Closed.Title")]
     [InlineData("Polls.Filter.Draft")]
+    [InlineData("Polls.Settings.Results.OwnerOnly")]
+    [InlineData("Polls.Settings.Names.Secret")]
+    [InlineData("Polls.Names.Secret.Hint")]
+    [InlineData("Polls.QuestionsCountOne")]
+    [InlineData("Questions.OptionsCountOne")]
+    [InlineData("Questions.HasAnswers.CountOne")]
     public void Keys_built_at_run_time_exist(string key) => Assert.True(TextCatalog.Entries.ContainsKey(key), key);
 
     [Fact]

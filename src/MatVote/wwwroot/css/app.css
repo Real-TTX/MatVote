@@ -162,30 +162,83 @@ body.mv-public-body { min-height: 100vh; min-height: 100dvh; display: flex; flex
 .mv-action-gap { visibility: hidden; }
 
 /* ==== 9. Editor: kind tiles, options editor, header image, settings (owner: P3) ====================================== */
-/* the kind of a question as choice cards: an icon before the name (compact tiles: .mv-choices--compact, rules of P3) */
+/* the kind of a question as choice cards: an icon before the name */
 .mv-choices { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
 .mv-choices .mat-choice__text strong { display: inline-flex; align-items: center; gap: var(--mat-space-2); }
-.mv-choice__icon { color: var(--mat-accent-text); }
+.mv-choice__icon { flex: none; color: var(--mat-accent-text); }
+/* compact tiles (<mv-field compact>): four in a row, two on a phone; the sentence of the chosen kind stands under them */
+.mv-choices--compact { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--mat-space-2); }
+.mv-choices--compact .mat-choice { position: relative; padding: var(--mat-space-3); align-items: center; min-height: 48px; }
+/* the tile itself shows the choice (accent border and tint): the radio dot is left out, the radio stays for the keyboard and screen readers */
+.mv-choices--compact .mat-choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
+.mv-choices--compact .mat-choice__text { min-width: 0; }
+.mv-choices--compact .mat-choice__text strong { font-weight: 600; line-height: var(--mat-lh-tight); hyphens: auto; }
+@media (max-width: 599px) { .mv-choices--compact { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.mv-kind > .mat-fieldset { margin-bottom: 0; }
+.mv-kind-hints { margin-top: var(--mat-space-2); }
+.mv-kind-hint { display: none; margin: 0; }
+.mv-kind:has(input[value="SingleChoice"]:checked) .mv-kind-hint[data-kind="SingleChoice"],
+.mv-kind:has(input[value="YesNo"]:checked) .mv-kind-hint[data-kind="YesNo"],
+.mv-kind:has(input[value="MultipleChoice"]:checked) .mv-kind-hint[data-kind="MultipleChoice"],
+.mv-kind:has(input[value="Points"]:checked) .mv-kind-hint[data-kind="Points"],
+.mv-kind:has(input[value="Rating"]:checked) .mv-kind-hint[data-kind="Rating"],
+.mv-kind:has(input[value="Ranking"]:checked) .mv-kind-hint[data-kind="Ranking"],
+.mv-kind:has(input[value="Draw"]:checked) .mv-kind-hint[data-kind="Draw"],
+.mv-kind:has(input[value="Text"]:checked) .mv-kind-hint[data-kind="Text"] { display: block; }
+/* the folded kind of a question that exists ("Single choice · Change kind") */
+.mv-kind-change > summary { font-weight: 500; }
+.mv-kind-change > summary > .mat-icon:first-child { color: var(--mat-accent-text); }
+/* the value of a kind with its unit ("2 winners"): a short stepper with room for the figure and the word */
+.mv-field--short .mat-stepper[data-unit] { max-width: 18rem; }
+.mv-field--short .mat-stepper > .mat-input { max-width: none; }
+/* the options card of the question editor has its own title: the legend of the editor is for screen readers only there */
+.mv-options-card #Options > .mat-legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* the options of a question */
+/* the names of the voters: four cards with a sentence, two per row (one on a phone); a lock says why some are locked */
+.mv-names .mv-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 599px) { .mv-names .mv-choices { grid-template-columns: minmax(0, 1fr); } }
+.mv-names .mat-hint { display: flex; align-items: flex-start; gap: var(--mat-space-2); margin: var(--mat-space-2) 0 0; }
+.mv-names .mat-hint > .mat-icon { flex: none; margin-top: 2px; }
+
+/* the settings of the creation: one line of what is set, the fields folded under it */
+.mv-settings-summary { margin: 0; }
+
+/* the options editor (_OptionsEditor): numbered rows, option and note side by side on a wide screen */
 .mv-options { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--mat-space-2); }
 .mv-option { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr) auto; gap: var(--mat-space-2); align-items: start; }
 .mv-option__num { padding-top: .6rem; color: var(--mat-text-muted); font-variant-numeric: tabular-nums; text-align: right; }
 .mv-option__fields { display: grid; gap: var(--mat-space-1); }
+@media (min-width: 700px) { .mv-option__fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--mat-space-2); } }
 .mv-option__note { color: var(--mat-text-muted); }
-.mv-option__tools { display: flex; gap: 2px; }
+.mv-option__tools { display: flex; gap: 2px; padding-top: 2px; }
+.mv-option__tools [data-option-remove]:hover, .mv-option__tools [data-option-remove]:focus-visible { color: var(--mat-danger-text); }
+.mv-option-add { width: calc(100% - 1.75rem - var(--mat-space-2)); margin: var(--mat-space-2) 0 0 calc(1.75rem + var(--mat-space-2)); justify-content: center; border: 1px dashed var(--mat-border-strong); }
 @media (max-width: 599px) {
-  .mv-option { grid-template-columns: minmax(0, 1fr); }
+  .mv-option { grid-template-columns: minmax(0, 1fr) auto; }
   .mv-option__num { display: none; }
-  .mv-option__tools { justify-content: flex-end; }
+  .mv-option__tools { flex-direction: column; gap: 0; padding-top: 0; }
   .mv-option { padding-bottom: var(--mat-space-2); border-bottom: 1px solid var(--mat-border); }
+  .mv-option-add { width: 100%; margin-left: 0; }
 }
 
-/* the header image of a poll in the form */
-.mv-header-preview { display: block; width: 100%; max-width: 28rem; max-height: 10rem; object-fit: cover; margin-bottom: var(--mat-space-2); border: 1px solid var(--mat-border); border-radius: var(--mat-radius); }
+/* the header image of a poll in the form: a wide preview, under it "another picture" and "remove" side by side */
+.mv-header-preview { display: block; width: 100%; max-width: none; aspect-ratio: 16 / 6; max-height: 12rem; object-fit: cover; margin-bottom: var(--mat-space-3); border: 0; border-radius: var(--mat-radius-lg); box-shadow: var(--mat-shadow-1); }
+.mv-image-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mat-space-2) var(--mat-space-4); }
+.mv-image-row > .mat-upload { flex: 1 1 18rem; }
+.mv-image-row > .mat-field { margin: 0; }
+
+/* the checks of a question (required, shuffle) in one box */
+.mv-checks { gap: var(--mat-space-3); }
+.mv-checks > .mat-field { margin: 0; }
+.mv-check-note { margin: calc(-1 * var(--mat-space-2)) 0 0 calc(var(--mat-check-size, 18px) + var(--mat-space-2)); }
 
 /* ==== 10. Questions list (owner: P3) ================================================================================= */
-.mv-kind-icon { color: var(--mat-accent-text); }
+.mv-kind-icon { flex: none; color: var(--mat-accent-text); }
+/* the edit button of a row: on a phone the whole card opens the question */
+@media (max-width: 720px) {
+  .mv-row-edit { display: none; }
+  .mat-table .mv-name > .mv-kind-icon { margin-right: var(--mat-space-2); vertical-align: -2px; }
+}
 
 /* ==== 11. Results + draw (owner: P4) ================================================================================= */
 .mv-results { display: grid; gap: var(--mat-space-4); margin-bottom: var(--mat-space-5); }

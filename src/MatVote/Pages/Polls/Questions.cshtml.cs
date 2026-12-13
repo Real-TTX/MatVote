@@ -31,7 +31,7 @@ public sealed class QuestionsModel(AppDbContext db) : AppPageModel
 
         Head = (await PollService.HeaderAsync(db, UserId, Id, HttpContext.RequestAborted))!;
         var search = ListQuery.Text(Request, "q");
-        var kind = Enum.TryParse<QuestionKind>(ListQuery.Text(Request, "kind"), out var k) && Enum.IsDefined(k) ? k : (QuestionKind?)null;
+        var kind = QuestionService.ParseKind(ListQuery.Text(Request, "kind"));
         var sort = ListQuery.Text(Request, "sort") == "text" ? "text" : "position";
         var desc = ListQuery.Descending(Request);
 

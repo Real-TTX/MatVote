@@ -1,6 +1,7 @@
 /* MatVote: the editor of the options of a question, and the "Send …" button of the link (Web Share).
    - Options: add a row (from the <template>), move a row up and down, remove it; the rows are numbered again after each change. Every row keeps its hidden
      OptionId, so an option that is moved or renamed keeps its votes on the server. Without the script the form still works (the empty rows and the pasted list).
+   - Kind: leaving the draw sets its source back to "from a list" (the options show again).
    - Web Share: shown only where the browser can share (a phone, mostly); it hands the link to the apps of the device. */
 (function () {
   'use strict';
@@ -75,6 +76,16 @@
 
     renumber();
   }
+
+  // A kind other than the draw: the draw source goes back to "from a list", so the options (shown only for a draw from a list) come back
+  document.addEventListener('change', function (e) {
+    if (!e.target.matches || !e.target.matches('input[name="Kind"]') || e.target.value === 'Draw') { return; }
+    var list = document.querySelector('input[name="DrawFromVoters"][value="false"]');
+    if (list && !list.checked) {
+      list.checked = true;
+      list.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  });
 
   // Web Share: the link to the apps of the device (WhatsApp, Signal, mail ...)
   Array.prototype.forEach.call(document.querySelectorAll('[data-web-share]'), function (button) {

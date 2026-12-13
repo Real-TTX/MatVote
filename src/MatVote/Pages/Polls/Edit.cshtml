@@ -1,14 +1,26 @@
 @page "/Polls/Edit"
 @model MatVote.Pages.Polls.EditModel
+@*
+    Two pages in one:
+    - the creation (narrow): what it is about (title → description → a folded header image), the first question (kind tiles → own wording → draw source →
+      options → the one setting of the kind), the settings folded behind one line, "start right away" above the buttons;
+    - the tab General of a poll (the width of the tabs, the form in .mv-form-col): what it is about (with the header image), who votes, results and end.
+*@
 @{
     ViewData["Title"] = Model.IsNew ? L["Polls.New"].Value : Model.Head?.Title ?? Model.Title;
     ViewData["PageSub"] = Model.IsNew ? L["Polls.New.Sub"].Value : null;
     ViewData["Crumbs"] = Model.Head is { } crumbHead
         ? new List<(string, string?)> { (L["Polls.Title"].Value, "/Polls"), (crumbHead.Title, Ui.PollHome(crumbHead.Id, crumbHead.Status)), (L["Polls.Tab.General"].Value, null) }
         : new List<(string, string?)> { (L["Polls.Title"].Value, "/Polls"), (L["Common.New"].Value, null) };
-    ViewData["Width"] = "narrow";
+    if (Model.IsNew)
+    {
+        ViewData["Width"] = "narrow";
+    }
+
     ViewData["ActivePoll"] = Model.Id;
     ViewData["NoNewButton"] = Model.IsNew;
+    var imageError = ViewData.ModelState["HeaderImage"]?.Errors.FirstOrDefault()?.ErrorMessage;
+    var optionsError = ViewData.ModelState["Options"]?.Errors.FirstOrDefault()?.ErrorMessage;
 }
 
 @section TopActions {
@@ -23,30 +35,50 @@
     <partial name="_PollHead" model='(h, "general")' />
 }
 
-<form class="mat-form" method="post" enctype="multipart/form-data" novalidate>
+<form class="mat-form @(Model.IsNew ? "" : "mv-form-col")" method="post" enctype="multipart/form-data" novalidate>
     <partial name="_FormSummary" model="ViewData.ModelState" />
     <div class="mat-card">
         <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("ballot")@L["Polls.Section.General"]</h2></div>
         <div class="mat-card__body mat-form">
-            @{ var imageError = ViewData.ModelState["HeaderImage"]?.Errors.FirstOrDefault()?.ErrorMessage; }
-            <div class="mat-field @(imageError is null ? "" : "is-invalid")">
-                <label class="mat-label" for="HeaderImage">@L["Polls.Field.Image"] <span class="mat-opt">(@L["Common.Optional"])</span></label>
-                @if (Model.HeaderImageUrl is { } current)
-                {
-                    <img class="mv-header-preview" src="@current" alt="@L["Polls.Field.Image.Current"]" />
-                }
-                <div class="mat-upload" data-upload data-max-size="5MB">
-                    <input class="mat-upload__input" type="file" id="HeaderImage" name="HeaderImage" accept="image/png,image/jpeg,image/webp" aria-describedby="HeaderImage-hint HeaderImage-error" />
-                </div>
-                <span class="mat-hint" id="HeaderImage-hint">@L[Model.HeaderImageUrl is null ? "Polls.Field.Image.Hint" : "Polls.Field.Image.Replace"]</span>
-                <span class="mat-error" id="HeaderImage-error" aria-live="polite">@imageError</span>
-            </div>
-            @if (Model.HeaderImageUrl is not null)
-            {
-                <mv-field name="RemoveHeaderImage" kind="check" label="@L["Polls.Field.Image.Remove"]" value="false" />
-            }
             <mv-field name="Title" label="@L["Polls.Field.Title"]" required value="@Model.Title" maxlength="200" autofocus="@Model.IsNew" placeholder="@L["Polls.Field.Title.Placeholder"]" msg-required="@L["Polls.Title.Required"]" />
-            <mv-field name="Description" kind="textarea" label="@L["Polls.Field.Description"]" value="@Model.Description" maxlength="2000" rows="3" optional hint="@L["Polls.Field.Description.Hint"]" />
+            <mv-field name="Description" kind="textarea" label="@L["Polls.Field.Description"]" value="@Model.Description" maxlength="2000" rows="2" optional hint="@L["Polls.Field.Description.Hint"]" />
+            @if (Model.IsNew)
+            {
+                <details class="mat-collapse" open="@(imageError is not null)">
+                    <summary>@Ui.Icon("image")<span>@L["Polls.Image.Add"]</span>@Ui.Icon("chevron-down", "mat-accordion__chev")</summary>
+                    <div class="mat-accordion__body">
+                        <div class="mat-field @(imageError is null ? "" : "is-invalid")">
+                            <label class="mat-label mat-sr-only" for="HeaderImage">@L["Polls.Field.Image"]</label>
+                            <div class="mat-upload mat-upload--compact" data-upload data-max-size="5MB">
+                                <input class="mat-upload__input" type="file" id="HeaderImage" name="HeaderImage" accept="image/png,image/jpeg,image/webp" aria-describedby="HeaderImage-hint HeaderImage-error" />
+                            </div>
+                            <span class="mat-hint" id="HeaderImage-hint">@L["Polls.Image.Hint"]</span>
+                            <span class="mat-error" id="HeaderImage-error" aria-live="polite">@imageError</span>
+                        </div>
+                    </div>
+                </details>
+            }
+            else
+            {
+                <div class="mat-field @(imageError is null ? "" : "is-invalid")">
+                    <label class="mat-label" for="HeaderImage">@L["Polls.Field.Image"] <span class="mat-opt">(@L["Common.Optional"])</span></label>
+                    @if (Model.HeaderImageUrl is { } current)
+                    {
+                        <img class="mv-header-preview" src="@current" alt="@L["Polls.Field.Image.Current"]" />
+                    }
+                    <div class="mv-image-row">
+                        <div class="mat-upload mat-upload--compact" data-upload data-max-size="5MB">
+                            <input class="mat-upload__input" type="file" id="HeaderImage" name="HeaderImage" accept="image/png,image/jpeg,image/webp" aria-describedby="HeaderImage-hint HeaderImage-error" />
+                        </div>
+                        @if (Model.HeaderImageUrl is not null)
+                        {
+                            <mv-field name="RemoveHeaderImage" kind="check" label="@L["Polls.Field.Image.Remove"]" value="false" />
+                        }
+                    </div>
+                    <span class="mat-hint" id="HeaderImage-hint">@L["Polls.Image.Hint"]</span>
+                    <span class="mat-error" id="HeaderImage-error" aria-live="polite">@imageError</span>
+                </div>
+            }
         </div>
     </div>
 
@@ -55,35 +87,59 @@
         <div class="mat-card">
             <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("help-circle")@L["Polls.Section.Question"]</h2></div>
             <div class="mat-card__body mat-form">
-                <mv-field name="Kind" kind="choices" label="@L["Questions.Field.Kind"]" value="@Model.Kind" options="Model.KindChoices" />
-                <mv-field name="QuestionText" label="@L["Questions.Field.Text"]" value="@Model.QuestionText" maxlength="300" optional hint="@L["Polls.Field.QuestionText.Hint"]" />
-                <mv-field name="OptionsText" kind="textarea" label="@L["Questions.Field.Options"]" value="@Model.OptionsText" rows="6" hint="@L["Polls.Field.Options.Hint"]"
-                          placeholder="@L["Polls.Field.Options.Placeholder"]" show-if="Kind" show-value="@EditModel.OptionKinds" />
-                <mv-field name="PointsBudget" kind="stepper" label="@L["Questions.Field.Budget"]" value="@Model.PointsBudget" min="1" max="1000" hint="@L["Questions.Field.Budget.Hint"]" show-if="Kind" show-value="Points" />
-                <mv-field name="AllowAbstain" kind="switch" label="@L["Questions.Field.Abstain"]" value="@Model.AllowAbstain.ToString()" show-if="Kind" show-value="YesNo" />
-                <mv-field name="DrawFromVoters" kind="switch" label="@L["Questions.Field.DrawFromVoters"]" value="@Model.DrawFromVoters.ToString()" hint="@L["Questions.Field.DrawFromVoters.Hint"]" show-if="Kind" show-value="Draw" />
+                <div class="mv-kind">
+                    <mv-field name="Kind" kind="choices" compact="true" label="@L["Questions.Field.Kind"]" value="@Model.Kind" options="Model.KindChoices" />
+                    <partial name="_KindHints" />
+                </div>
+                <mv-field name="QuestionText" label="@L["Polls.Field.QuestionText"]" value="@Model.QuestionText" maxlength="300" optional hint="@L["Polls.Field.QuestionText.Hint"]" />
+                <mv-field name="DrawFromVoters" kind="radios" label="@L["Questions.Field.DrawSource"]" value="@(Model.DrawFromVoters ? "true" : "false")" options="Model.DrawSources" show-if="Kind" show-value="Draw" />
+                <div data-show-if="Kind" data-show-value="@EditModel.OptionKinds">
+                    <div class="mat-form" data-show-if="DrawFromVoters" data-show-value="false">
+                        <partial name="_OptionsEditor" model="@(new OptionsEditorModel(Model.Rows, optionsError, Model.OptionsText, null, nameof(EditModel.OptionsText)))" />
+                    </div>
+                </div>
+                <mv-field name="PointsBudget" kind="stepper" short="true" unit="@L["Questions.Unit.Points"]" label="@L["Questions.Field.Budget"]" value="@Model.PointsBudget" min="1" max="1000" hint="@L["Questions.Field.Budget.Hint"]" show-if="Kind" show-value="Points" />
+                <mv-field name="AllowAbstain" kind="check" label="@L["Questions.Field.Abstain"]" value="@Model.AllowAbstain.ToString()" show-if="Kind" show-value="YesNo" />
                 <p class="mat-hint">@L["Polls.Field.MoreLater"]</p>
+            </div>
+        </div>
+
+        <div class="mat-card">
+            <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("sliders")@L["Polls.Section.Settings"]</h2></div>
+            <div class="mat-card__body mat-form">
+                <p class="mat-hint mv-settings-summary">@L["Polls.Settings.Summary", Model.SettingsSummary]</p>
+                <details class="mat-collapse" open="@Model.SettingsOpen">
+                    <summary>@Ui.Icon("sliders")<span>@L["Polls.Settings.Customize"]</span>@Ui.Icon("chevron-down", "mat-accordion__chev")</summary>
+                    <div class="mat-accordion__body mat-form">
+                        <partial name="_PollSettings" model='(Model, "who")' />
+                        <partial name="_PollSettings" model='(Model, "results")' />
+                    </div>
+                </details>
+            </div>
+        </div>
+
+        <mv-field name="OpenNow" kind="check" label="@L["Polls.Field.OpenNow"]" value="@Model.OpenNow.ToString()" hint="@L["Polls.Field.OpenNow.Hint"]" />
+    }
+    else
+    {
+        <div class="mat-card">
+            <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("users")@L["Polls.Section.Who"]</h2></div>
+            <div class="mat-card__body mat-form">
+                <partial name="_PollSettings" model='(Model, "who")' />
+            </div>
+        </div>
+        <div class="mat-card">
+            <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("bar-chart")@L["Polls.Section.ResultsEnd"]</h2></div>
+            <div class="mat-card__body mat-form">
+                <partial name="_PollSettings" model='(Model, "results")' />
             </div>
         </div>
     }
 
-    <div class="mat-card">
-        <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("sliders")@L["Polls.Section.Settings"]</h2></div>
-        <div class="mat-card__body mat-form">
-            <mv-field name="Results" kind="radios" label="@L["Polls.Field.Results"]" value="@Model.Results" options="Model.ResultChoices" />
-            <mv-field name="Names" kind="radios" label="@L["Polls.Field.Names"]" value="@Model.Names" options="Model.NameChoices" hint="@L["Polls.Field.Names.Hint"]" />
-            <mv-field name="AllowChange" kind="switch" label="@L["Polls.Field.AllowChange"]" value="@Model.AllowChange.ToString()" hint="@L["Polls.Field.AllowChange.Hint"]" />
-            <div class="mat-form__grid">
-                <mv-field name="ClosesDate" kind="date" label="@L["Polls.Field.ClosesDate"]" value="@Model.ClosesDate" optional hint="@L["Polls.Field.ClosesDate.Hint"]" />
-                <mv-field name="ClosesTime" kind="time" label="@L["Polls.Field.ClosesTime"]" value="@Model.ClosesTime" optional />
-            </div>
-            @if (Model.IsNew)
-            {
-                <mv-field name="OpenNow" kind="switch" label="@L["Polls.Field.OpenNow"]" value="@Model.OpenNow.ToString()" hint="@L["Polls.Field.OpenNow.Hint"]" />
-            }
-        </div>
-    </div>
-
-    <mv-buttons save="@L[Model.IsNew ? "Polls.Create" : "Common.Save"]" save-icon="@(Model.IsNew ? "plus" : "save")" back="/Polls" delete-handler="@(Model.IsNew ? null : "Delete")" delete-label="@L["Polls.Delete"]"
+    <mv-buttons sticky="true" save="@L[Model.IsNew ? "Polls.Create" : "Common.Save"]" save-icon="@(Model.IsNew ? "plus" : "save")" back="/Polls" delete-handler="@(Model.IsNew ? null : "Delete")" delete-label="@L["Polls.Delete"]"
                 delete-confirm="@L["Polls.DeleteConfirm", Model.Title]" />
 </form>
+
+@section Scripts {
+    <script src="~/js/poll-edit.js" asp-append-version="true"></script>
+}

@@ -215,6 +215,10 @@ public static class QuestionService
     public static Task<bool> HasAnswersAsync(AppDbContext db, long questionId, CancellationToken ct = default)
         => db.Answers.AnyAsync(a => a.QuestionId == questionId && a.Ballot!.UpdateState != SoftEntity.Deleted, ct);
 
+    /// <summary>How many ballots answered the question (the editor says it above the options; a ballot taken out does not count).</summary>
+    public static Task<int> AnswerCountAsync(AppDbContext db, long questionId, CancellationToken ct = default)
+        => db.Answers.Where(a => a.QuestionId == questionId && a.Ballot!.UpdateState != SoftEntity.Deleted).Select(a => a.BallotId).Distinct().CountAsync(ct);
+
     /// <summary>Creates a question at the end of the poll (<paramref name="questionId"/> null) or changes one.</summary>
     public static async Task<Outcome<Question>> SaveAsync(AppDbContext db, long userId, long pollId, long? questionId, QuestionInput input, CancellationToken ct = default)
     {

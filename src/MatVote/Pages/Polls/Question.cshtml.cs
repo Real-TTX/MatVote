@@ -1,7 +1,5 @@
-using System.Globalization;
 using MatVote.Controls;
 using MatVote.Data;
-using MatVote.Localization;
 using MatVote.Services;
 using MatVote.Services.Polls;
 using Microsoft.AspNetCore.Mvc;
@@ -9,8 +7,9 @@ using Microsoft.AspNetCore.Mvc;
 namespace MatVote.Pages.Polls;
 
 /// <summary>
-/// Create or change one question of a poll: its kind, its text, the settings of its kind and its options (rows that keep their id, so the votes of an option stay
-/// with it; a list pasted at once adds more). Delete is here too (LIST-08).
+/// Create or change one question of a poll: its text, its kind (with the one value of the kind right under it), its options (rows that keep their id, so the votes of
+/// an option stay with it; a list pasted at once adds more) and two checks (required, shuffle). The kind of a question that exists is folded ("Change kind"): it
+/// opens by itself when the posted kind differs or there is an error. Delete is here too (LIST-08).
 /// </summary>
 public sealed class QuestionModel(AppDbContext db) : AppPageModel
 {
@@ -54,13 +53,26 @@ public sealed class QuestionModel(AppDbContext db) : AppPageModel
 
     public PollHeader Head { get; private set; } = null!;
 
-    public bool HasAnswers { get; private set; }
+    /// <summary>How many ballots answered the question (0 for a new one).</summary>
+    public int AnswerCount { get; private set; }
+
+    public bool HasAnswers => AnswerCount > 0;
+
+    /// <summary>The kind the question has now (null for a new one): the summary of the folded kind.</summary>
+    public QuestionKind? StoredKind { get; private set; }
+
+    /// <summary>The place of the question in the poll (1 = first); a new one comes last.</summary>
+    public int Position { get; private set; }
+
+    /// <summary>The kind choice is open: always for a new question; for one that exists when another kind was posted or the form has an error at the kind.</summary>
+    public bool KindOpen => KindIsOpen(StoredKind, Kind, ModelState[nameof(Kind)]?.Errors.Count > 0);
 
     /// <summary>The rows of the options as the form shows them (with a few empty ones for a new question).</summary>
     public List<OptionInput> Rows { get; private set; } = [];
 
-    public List<Choice> KindChoices { get; } = QuestionService.Kinds
-        .Select(k => new Choice(k.ToString(), Localization.Text.T("Kind." + k), Localization.Text.T("Kind." + k + ".Hint"), Icon: QuestionService.Icon(k))).ToList();
+    public List<Choice> KindChoices { get; } = EditModel.KindTiles();
+
+    public List<Choice> DrawSources { get; } = EditModel.DrawSourceChoices();
 
     public static string OptionKinds => EditModel.OptionKinds;
 
@@ -70,6 +82,10 @@ public sealed class QuestionModel(AppDbContext db) : AppPageModel
     /// <summary>The kinds whose options can be shuffled.</summary>
     public static string ShuffleKinds => string.Join(',', QuestionService.Kinds.Where(k => k != QuestionKind.Draw && QuestionService.HasOptions(k)));
 
+    /// <summary>See <see cref="KindOpen"/>.</summary>
+    public static bool KindIsOpen(QuestionKind? stored, string posted, bool error)
+        => stored is not { } kind || error || QuestionService.ParseKind(posted) is { } chosen && chosen != kind;
+
     public async Task<IActionResult> OnGetAsync()
     {
         if (await PollService.HeaderAsync(db, UserId, Id, HttpContext.RequestAborted) is not { } head)
@@ -78,6 +94,7 @@ public sealed class QuestionModel(AppDbContext db) : AppPageModel
         }
 
         Head = head;
+        Position = head.Questions + 1;
         if (QuestionId is { } qid)
         {
             if (await QuestionService.GetAsync(db, UserId, Id, qid, HttpContext.RequestAborted) is not { } q)
@@ -86,6 +103,8 @@ public sealed class QuestionModel(AppDbContext db) : AppPageModel
             }
 
             Kind = q.Kind.ToString();
+            StoredKind = q.Kind;
+            Position = q.Position;
             Text = q.Text;
             Description = q.Description ?? string.Empty;
             Required = q.Required;
@@ -97,17 +116,17 @@ public sealed class QuestionModel(AppDbContext db) : AppPageModel
             DrawCount = q.DrawCount;
             DrawFromVoters = q.DrawFromVoters;
             Rows = q.Options.OrderBy(o => o.Position).Select(o => new OptionInput(o.Id, o.Text, o.Note)).ToList();
-            HasAnswers = await QuestionService.HasAnswersAsync(db, qid, HttpContext.RequestAborted);
+            AnswerCount = await QuestionService.AnswerCountAsync(db, qid, HttpContext.RequestAborted);
         }
 
-        PadRows();
+        Rows = OptionsEditorModel.Padded(Rows, IsNew ? 3 : 2);
         return Page();
     }
 
     public async Task<IActionResult> OnPostAsync()
     {
-        var options = PostedOptions();
-        var kind = Enum.TryParse<QuestionKind>(Kind, out var k) && Enum.IsDefined(k) ? k : QuestionKind.SingleChoice;
+        var options = OptionsEditorModel.Posted(OptionId, OptionText, OptionNote, OptionsBulk);
+        var kind = QuestionService.ParseKind(Kind) ?? QuestionKind.SingleChoice;
         var input = new QuestionInput(kind, Text, Description, Required, ShuffleOptions, AllowAbstain, MaxChoices > 0 ? MaxChoices : null, PointsBudget, RatingMax, DrawCount, DrawFromVoters, options);
         var saved = await QuestionService.SaveAsync(db, UserId, Id, QuestionId, input, HttpContext.RequestAborted);
         if (saved.NotAllowed)
@@ -119,10 +138,18 @@ public sealed class QuestionModel(AppDbContext db) : AppPageModel
         {
             ModelState.AddModelError(saved.Field ?? string.Empty, saved.Error!);
             Head = (await PollService.HeaderAsync(db, UserId, Id, HttpContext.RequestAborted))!;
-            Rows = options.ToList();
+            Position = Head.Questions + 1;
+            if (QuestionId is { } qid && await QuestionService.GetAsync(db, UserId, Id, qid, HttpContext.RequestAborted) is { } q)
+            {
+                StoredKind = q.Kind;
+                Position = q.Position;
+                AnswerCount = await QuestionService.AnswerCountAsync(db, qid, HttpContext.RequestAborted);
+            }
+
+            // the pasted lines became rows: shown once, not again in the paste box
+            Rows = OptionsEditorModel.Padded(options);
             OptionsBulk = string.Empty;
-            HasAnswers = QuestionId is { } qid && await QuestionService.HasAnswersAsync(db, qid, HttpContext.RequestAborted);
-            PadRows();
+            ModelState.Remove(nameof(OptionsBulk));
             return Page();
         }
 
@@ -151,33 +178,5 @@ public sealed class QuestionModel(AppDbContext db) : AppPageModel
 
         Flash(Localization.Text.T("Questions.Deleted"));
         return LocalRedirect($"/Polls/Questions?id={Id}");
-    }
-
-    /// <summary>The rows of the form in their order, then the lines of the pasted list.</summary>
-    private List<OptionInput> PostedOptions()
-    {
-        var list = new List<OptionInput>();
-        for (var i = 0; i < OptionText.Count; i++)
-        {
-            var id = i < OptionId.Count && long.TryParse(OptionId[i], NumberStyles.None, CultureInfo.InvariantCulture, out var x) ? x : (long?)null;
-            var note = i < OptionNote.Count ? OptionNote[i] : null;
-            if (!string.IsNullOrWhiteSpace(OptionText[i]))
-            {
-                list.Add(new OptionInput(id, OptionText[i], note));
-            }
-        }
-
-        list.AddRange(OptionsBulk.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Select(line => new OptionInput(null, line, null)));
-        return list;
-    }
-
-    /// <summary>Empty rows so that options can be added without the script (it adds more on demand).</summary>
-    private void PadRows()
-    {
-        var least = Math.Max(2, Rows.Count + 1);
-        while (Rows.Count < least)
-        {
-            Rows.Add(new OptionInput(null, string.Empty, null));
-        }
     }
 }
