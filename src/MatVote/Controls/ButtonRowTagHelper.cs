@@ -34,6 +34,9 @@ public sealed class ButtonRowTagHelper : TagHelper
 
     [HtmlAttributeName("delete-ok")] public string? DeleteOk { get; set; }
 
+    /// <summary>The row sticks to the bottom of the screen while the form is longer than it (<c>mat-btn-row--sticky</c>).</summary>
+    [HtmlAttributeName("sticky")] public bool Sticky { get; set; }
+
     [ViewContext]
     [HtmlAttributeNotBound]
     public ViewContext ViewContext { get; set; } = null!;
@@ -54,7 +57,7 @@ public sealed class ButtonRowTagHelper : TagHelper
     {
         var extra = (await output.GetChildContentAsync()).GetContent();
         output.TagName = null;
-        var sb = new StringBuilder("<div class=\"mat-btn-row mv-btn-row\">");
+        var sb = new StringBuilder(Sticky ? "<div class=\"mat-btn-row mat-btn-row--sticky mv-btn-row\">" : "<div class=\"mat-btn-row mv-btn-row\">");
         if (Save is not null)
         {
             sb.Append($"<button type=\"submit\" class=\"mat-btn mat-btn--primary\">{Ui.Icon(SaveIcon)}<span>{E(Save)}</span></button>");

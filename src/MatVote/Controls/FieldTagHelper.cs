@@ -6,8 +6,11 @@ using Microsoft.AspNetCore.Razor.TagHelpers;
 
 namespace MatVote.Controls;
 
-/// <summary>One choice of a select, a picker or a group of radios.</summary>
-public sealed record Choice(string Value, string Label, string? Hint = null, string? Colour = null, string? Icon = null);
+/// <summary>
+/// One choice of a select, a picker or a group of radios. <see cref="Disabled"/> locks this choice alone (radios and choices); <see cref="DescribedBy"/> is the id of a hint
+/// elsewhere on the page that explains it (for <c>aria-describedby</c>, besides its own hint).
+/// </summary>
+public sealed record Choice(string Value, string Label, string? Hint = null, string? Colour = null, string? Icon = null, bool Disabled = false, string? DescribedBy = null);
 
 /// <summary>
 /// The one code base of a form field (label above, hint below, the error at the field): <c>&lt;mv-field name="Title" label="Title" required /&gt;</c>.
@@ -67,6 +70,15 @@ public sealed class FieldTagHelper : TagHelper
 
     [HtmlAttributeName("mono")] public bool Mono { get; set; }
 
+    /// <summary>Choices as compact tiles (<c>kind="choices"</c>): the grid gets <c>mv-choices--compact</c>, the sentence under each name is left out.</summary>
+    [HtmlAttributeName("compact")] public bool Compact { get; set; }
+
+    /// <summary>A short field (a number, a short text): the wrapper gets <c>mv-field--short</c>, the control does not take the whole width.</summary>
+    [HtmlAttributeName("short")] public bool Short { get; set; }
+
+    /// <summary>The unit of a stepper ("points", "stars"): MatUi draws it after the number (<c>data-unit</c>).</summary>
+    [HtmlAttributeName("unit")] public string? Unit { get; set; }
+
     [HtmlAttributeName("show-if")] public string? ShowIf { get; set; }
 
     [HtmlAttributeName("show-value")] public string? ShowValue { get; set; }
@@ -101,7 +113,7 @@ public sealed class FieldTagHelper : TagHelper
         }
 
         var sb = new StringBuilder();
-        var cls = "mat-field" + (Full ? " mat-field--full" : string.Empty) + (error is null ? string.Empty : " is-invalid");
+        var cls = "mat-field" + (Full ? " mat-field--full" : string.Empty) + (Short ? " mv-field--short" : string.Empty) + (error is null ? string.Empty : " is-invalid");
         sb.Append($"<div class=\"{cls}\"");
         if (ShowIf is not null)
         {
@@ -241,7 +253,7 @@ public sealed class FieldTagHelper : TagHelper
                 sb.Append("</div>");
                 break;
             case "stepper":
-                sb.Append($"<div class=\"mat-stepper\" data-stepper><input class=\"mat-input\" type=\"number\" id=\"{id}\" name=\"{name}\" value=\"{E(value)}\" inputmode=\"numeric\"{limits}{common} /></div>");
+                sb.Append($"<div class=\"mat-stepper\" data-stepper{Attr("data-unit", Unit)}><input class=\"mat-input\" type=\"number\" id=\"{id}\" name=\"{name}\" value=\"{E(value)}\" inputmode=\"numeric\"{limits}{common} /></div>");
                 break;
             case "otp":
                 sb.Append($"<div class=\"mat-otp mat-otp--lg mat-otp--center\" data-otp data-length=\"6\" data-chars=\"digits\"><input class=\"mat-otp__input\" id=\"{id}\" name=\"{name}\" inputmode=\"numeric\" autocomplete=\"one-time-code\" pattern=\"[0-9]{{6}}\" data-msg-pattern=\"The code has six digits.\"{common} /></div>");
@@ -257,7 +269,7 @@ public sealed class FieldTagHelper : TagHelper
     private string Radios(string id, string value, string? error)
     {
         var sb = new StringBuilder();
-        sb.Append($"<fieldset class=\"mat-field mat-fieldset{(error is null ? string.Empty : " is-invalid")}\" id=\"{id}\"");
+        sb.Append($"<fieldset class=\"mat-field mat-fieldset{(Short ? " mv-field--short" : string.Empty)}{(error is null ? string.Empty : " is-invalid")}\" id=\"{id}\"");
         if (ShowIf is not null)
         {
             sb.Append($" data-show-if=\"{E(ShowIf)}\"");
@@ -268,21 +280,29 @@ public sealed class FieldTagHelper : TagHelper
         }
 
         var cards = Kind == "choices";
-        sb.Append($"><legend class=\"mat-legend\">{E(Label)}</legend><div class=\"{(cards ? "mat-choices mv-choices" : "mat-checks mat-checks--inline")}\">");
+        var grid = cards ? "mat-choices mv-choices" + (Compact ? " mv-choices--compact" : string.Empty) : "mat-checks mat-checks--inline";
+        sb.Append($"><legend class=\"mat-legend\">{E(Label)}</legend><div class=\"{grid}\">");
         var i = 0;
         foreach (var o in Options ?? [])
         {
+            var optionId = $"{id}-{i++}";
             var checkedAttr = o.Value == value ? " checked" : string.Empty;
+            var disabledAttr = Disabled || o.Disabled ? " disabled" : string.Empty;
+            // the sentence of a choice (left out in compact tiles) and a hint elsewhere on the page describe this choice
+            var showHint = o.Hint is not null && !(cards && Compact);
+            var describedBy = string.Join(' ', new[] { showHint ? optionId + "-hint" : null, o.DescribedBy }.Where(d => !string.IsNullOrEmpty(d)));
+            var describedAttr = describedBy.Length == 0 ? string.Empty : $" aria-describedby=\"{E(describedBy)}\"";
+            var input = $"<input type=\"radio\" id=\"{optionId}\" name=\"{E(Name)}\" value=\"{E(o.Value)}\"{checkedAttr}{disabledAttr}{describedAttr} />";
             if (cards)
             {
                 var icon = o.Icon is null ? string.Empty : MatVote.Services.Ui.Icon(o.Icon, "mv-choice__icon").ToString();
-                sb.Append($"<label class=\"mat-choice\"><input type=\"radio\" id=\"{id}-{i++}\" name=\"{E(Name)}\" value=\"{E(o.Value)}\"{checkedAttr}{(Disabled ? " disabled" : string.Empty)} />");
-                sb.Append($"<span class=\"mat-choice__text\"><strong>{icon}{E(o.Label)}</strong>{(o.Hint is null ? string.Empty : $"<small>{E(o.Hint)}</small>")}</span></label>");
+                sb.Append($"<label class=\"mat-choice\">{input}");
+                sb.Append($"<span class=\"mat-choice__text\"><strong>{icon}{E(o.Label)}</strong>{(showHint ? $"<small id=\"{optionId}-hint\">{E(o.Hint)}</small>" : string.Empty)}</span></label>");
                 continue;
             }
 
-            sb.Append($"<label class=\"mat-check\"><input type=\"radio\" id=\"{id}-{i++}\" name=\"{E(Name)}\" value=\"{E(o.Value)}\"{checkedAttr}{(Disabled ? " disabled" : string.Empty)} />");
-            sb.Append($"<span class=\"mat-check__text\">{E(o.Label)}{(o.Hint is null ? string.Empty : $"<small class=\"mat-muted\">{E(o.Hint)}</small>")}</span></label>");
+            sb.Append($"<label class=\"mat-check\">{input}");
+            sb.Append($"<span class=\"mat-check__text\">{E(o.Label)}{(showHint ? $"<small class=\"mat-muted\" id=\"{optionId}-hint\">{E(o.Hint)}</small>" : string.Empty)}</span></label>");
         }
 
         sb.Append("</div>");

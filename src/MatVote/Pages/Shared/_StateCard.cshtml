@@ -1,0 +1,30 @@
+@model StateCardModel
+@*
+    A state card: a moment or a state instead of the content of a page (thanks after voting, a closed poll, a link that does not work).
+    The icon on a large tile in its tone (accent adds no modifier), the title, a sentence, an extra line, the actions (primary first).
+*@
+@{
+    var tile = Model.Tone is "success" or "warning" or "muted" ? $"mv-icon-tile mv-icon-tile--lg mv-icon-tile--{Model.Tone}" : "mv-icon-tile mv-icon-tile--lg";
+    var actions = (Model.Actions ?? []).OrderByDescending(a => a.Primary).ToList();
+}
+<section class="mat-card mv-state @(Model.Fresh ? "is-fresh" : "")">
+    <span class="@tile">@Ui.Icon(Model.Icon)</span>
+    <h2>@Model.Title</h2>
+    @if (!string.IsNullOrEmpty(Model.Text))
+    {
+        <p>@Model.Text</p>
+    }
+    @if (Model.Extra is not null)
+    {
+        @Model.Extra
+    }
+    @if (actions.Count > 0)
+    {
+        <div class="mat-btn-row mat-btn-row--plain">
+            @foreach (var a in actions)
+            {
+                <a class="mat-btn @(a.Primary ? "mat-btn--primary" : "mat-btn--secondary")" href="@a.Href">@Ui.Icon(a.Icon)<span>@a.Label</span></a>
+            }
+        </div>
+    }
+</section>

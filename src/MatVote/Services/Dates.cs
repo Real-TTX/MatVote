@@ -83,6 +83,28 @@ public static class Dates
     public static string Stamp(DateTime? utc, string? zone)
         => utc is null ? string.Empty : Local(utc.Value, zone).ToString(De ? "dd.MM.yyyy HH:mm" : "dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
 
+    /// <summary>A moment (UTC) as a person says it: "Today, 14:05", "Yesterday, 09:30", otherwise <see cref="Stamp"/>; nothing is "–".</summary>
+    public static string StampRelative(DateTime? utc, string? zone) => StampRelative(utc, zone, DateTime.UtcNow);
+
+    /// <summary><see cref="StampRelative(DateTime?, string?)"/> against a given moment as now (UTC).</summary>
+    public static string StampRelative(DateTime? utc, string? zone, DateTime nowUtc)
+    {
+        if (utc is null)
+        {
+            return "–";
+        }
+
+        var local = Local(utc.Value, zone);
+        var today = DateOnly.FromDateTime(Local(nowUtc, zone));
+        var time = local.ToString("HH:mm", CultureInfo.InvariantCulture);
+        return (DateOnly.FromDateTime(local).DayNumber - today.DayNumber) switch
+        {
+            0 => $"{Text.T("Common.Date.Today")}, {time}",
+            -1 => $"{Text.T("Common.Date.Yesterday")}, {time}",
+            _ => Stamp(utc, zone),
+        };
+    }
+
     public static string Iso(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     public static DateOnly? ParseIso(string? text)

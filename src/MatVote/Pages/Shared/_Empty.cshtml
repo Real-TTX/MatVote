@@ -6,7 +6,7 @@
     <p>@Model.Text</p>
     @if (Model.First && Model.ActionUrl is not null)
     {
-        <a class="mat-btn mat-btn--primary" href="@Model.ActionUrl">@Ui.Icon("plus")<span>@Model.ActionLabel</span></a>
+        <a class="mat-btn @(Model.ActionSecondary ? "mat-btn--secondary" : "mat-btn--primary")" href="@Model.ActionUrl">@Ui.Icon(Model.ActionIcon)<span>@Model.ActionLabel</span></a>
     }
     else if (!Model.First && Model.ResetUrl is not null)
     {

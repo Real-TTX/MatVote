@@ -45,13 +45,23 @@ public static partial class Ui
         return letters.Length == 0 ? "?" : letters;
     }
 
-    /// <summary>The pill of a state: its tone class and its text.</summary>
+    /// <summary>The pill of a state (dot + word, TABLE-03): its tone class, its text, and the icon of the state (for the menu only: a pill carries no icon).</summary>
     public static (string Class, string Text, string Icon) Status(PollStatus status) => status switch
     {
         PollStatus.Open => ("mat-pill mat-pill--ok", Localization.Text.T("Polls.Status.Open"), "play"),
-        PollStatus.Closed => ("mat-pill mat-pill--plain", Localization.Text.T("Polls.Status.Closed"), "lock"),
+        PollStatus.Closed => ("mat-pill", Localization.Text.T("Polls.Status.Closed"), "lock"),
         _ => ("mat-pill mat-pill--warn", Localization.Text.T("Polls.Status.Draft"), "edit"),
     };
+
+    /// <summary>The pulse of the pill of an open poll (only in the state bar, never in the rows of a table): <c>" mat-pill--busy"</c> or nothing.</summary>
+    public static string StatusBusy(PollStatus status) => status == PollStatus.Open ? " mat-pill--busy" : string.Empty;
+
+    /// <summary>Where the title of a poll leads (list, menu, breadcrumbs): a draft to its questions, every other poll to its results.</summary>
+    public static string PollHome(long id, PollStatus status)
+        => status == PollStatus.Draft ? $"/Polls/Questions?id={id}" : $"/Polls/Results?id={id}";
+
+    /// <summary>A count with its word: the key <c>X</c> for many ("{0} questions"), <c>XOne</c> for one ("1 question").</summary>
+    public static string Count(int n, string key) => Localization.Text.T(n == 1 ? key + "One" : key, n.ToString(CultureInfo.CurrentCulture));
 
     /// <summary>A number as it is shown: no decimals when it is whole, one or two otherwise (with the decimal sign of the language).</summary>
     public static string Number(double value, int decimals = 1)
