@@ -114,8 +114,8 @@
                     @* the network: shown only while the device is offline (offline.js); a click tries again *@
                     <button type="button" class="mv-offline" id="mv-offline" hidden>@Ui.Icon("cloud")<span data-offline-text></span></button>
                     @await RenderSectionAsync("TopActions", required: false)
-                    @* the "+" for a new poll: only among the polls, and only up to 900 px (on a wide screen the menu has the main action) *@
-                    @if (area == "polls" && ViewData["NoNewButton"] is not true)
+                    @* the "+" for a new poll: only on the list of polls, and only up to 900 px (on a wide screen the menu has the main action) *@
+                    @if (MenuService.ShowsNewButton(Context.Request.Path.Value) && ViewData["NoNewButton"] is not true)
                     {
                         <a class="mat-btn mat-btn--primary mat-btn--icon mv-topnew" href="/Polls/Edit" aria-label="@L["Polls.New"]" data-tip="@L["Polls.New"]">@Ui.Icon("plus")</a>
                     }

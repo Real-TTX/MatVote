@@ -4,8 +4,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MatVote.Services.Polls;
 
-/// <summary>One row of the list of polls.</summary>
-public sealed record PollRow(long Id, string Title, PollStatus Status, int Questions, QuestionKind? FirstKind, int Ballots, DateTime UpdateDate, DateTime CreateDate, DateTime? ClosesAt);
+/// <summary>One row of the list of polls. <c>LastBallotAt</c> is the moment the last ballot came in or changed (UTC; null without ballots); <c>ClosedAt</c> when a closed poll ended (UTC).</summary>
+public sealed record PollRow(long Id, string Title, PollStatus Status, int Questions, QuestionKind? FirstKind, int Ballots, DateTime UpdateDate, DateTime CreateDate, DateTime? ClosesAt, DateTime? LastBallotAt = null, DateTime? ClosedAt = null);
+
+/// <summary>A poll by its id and title, and when it closes (UTC): the one of the overview that ends next.</summary>
+public sealed record PollRef(long Id, string Title, DateTime ClosesAt);
+
+/// <summary>
+/// The overview above the list of polls: how many are running, how many are drafts, the ballots that came in today (since local midnight) and in all,
+/// and the open poll that closes next (null when no open poll has a closing time).
+/// </summary>
+public sealed record PollOverview(int Open, int Drafts, int BallotsToday, int BallotsTotal, PollRef? NextClosing);
 
 /// <summary>What the list of polls is asked for: <c>Status</c> is <c>open</c>, <c>draft</c> or <c>closed</c> (null = all); <c>Sort</c> is <c>changed</c>, <c>title</c>, <c>created</c> or <c>ballots</c>.</summary>
 public sealed record PollQuery(string? Search, string? Status, string Sort, bool Descending);
@@ -72,11 +81,13 @@ public static class PollService
             p.Title,
             p.Status,
             p.ClosesAt,
+            p.ClosedAt,
             p.UpdateDate,
             p.CreateDate,
             Questions = p.Questions.Count,
             FirstKind = p.Questions.OrderBy(x => x.Position).Select(x => (QuestionKind?)x.Kind).FirstOrDefault(),
             Ballots = db.Ballots.Count(b => b.PollId == p.Id),
+            LastBallotAt = db.Ballots.Where(b => b.PollId == p.Id).Max(b => (DateTime?)b.UpdateDate),
         });
 
         rows = (query.Sort, query.Descending) switch
@@ -93,9 +104,40 @@ public static class PollService
 
         var list = await rows.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
         return new PollPage(
-            list.Select(r => new PollRow(r.Id, r.Title, StatusOf(r.Status, r.ClosesAt, now), r.Questions, r.FirstKind, r.Ballots, r.UpdateDate, r.CreateDate, r.ClosesAt)).ToList(),
+            list.Select(r =>
+            {
+                var status = StatusOf(r.Status, r.ClosesAt, now);
+                var closedAt = status == PollStatus.Closed ? r.ClosedAt ?? r.ClosesAt : null;
+                return new PollRow(r.Id, r.Title, status, r.Questions, r.FirstKind, r.Ballots, r.UpdateDate, r.CreateDate, r.ClosesAt, r.LastBallotAt, closedAt);
+            }).ToList(),
             total,
             matching);
+    }
+
+    /// <summary>
+    /// The overview above the list of polls (of the person only): running polls, drafts, ballots today and in all, the open poll that closes next.
+    /// "Today" begins at midnight in the time zone of the person (<paramref name="zone"/>); a ballot counts on the day it was first cast (a changed vote is not a new one).
+    /// </summary>
+    public static Task<PollOverview> OverviewAsync(AppDbContext db, long userId, string? zone, CancellationToken ct = default)
+        => OverviewAsync(db, userId, zone, DateTime.UtcNow, ct);
+
+    /// <summary><see cref="OverviewAsync(AppDbContext, long, string?, CancellationToken)"/> against a given moment as now (UTC).</summary>
+    public static async Task<PollOverview> OverviewAsync(AppDbContext db, long userId, string? zone, DateTime utcNow, CancellationToken ct = default)
+    {
+        var owned = PollAccess.Owned(db, userId);
+        var polls = await owned.Select(p => new { p.Id, p.Title, p.Status, p.ClosesAt }).ToListAsync(ct);
+        var states = polls.Select(p => (p.Id, p.Title, p.ClosesAt, Status: StatusOf(p.Status, p.ClosesAt, utcNow))).ToList();
+
+        var midnight = Dates.ToUtc(DateOnly.FromDateTime(Dates.Local(utcNow, zone)), TimeOnly.MinValue, zone);
+        var ballots = db.Ballots.Where(b => owned.Select(p => p.Id).Contains(b.PollId));
+        var total = await ballots.CountAsync(ct);
+        var today = total == 0 ? 0 : await ballots.CountAsync(b => b.CreateDate >= midnight, ct);
+
+        var next = states.Where(p => p.Status == PollStatus.Open && p.ClosesAt is not null)
+            .OrderBy(p => p.ClosesAt).ThenBy(p => p.Id)
+            .Select(p => new PollRef(p.Id, p.Title, p.ClosesAt!.Value))
+            .FirstOrDefault();
+        return new PollOverview(states.Count(p => p.Status == PollStatus.Open), states.Count(p => p.Status == PollStatus.Draft), today, total, next);
     }
 
     /// <summary>The polls the person changed last (the menu).</summary>

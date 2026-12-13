@@ -11,7 +11,7 @@
   "Shell.Install": { "en": "Install the app", "de": "App installieren" },
   "Shell.Area.Polls": { "en": "Polls", "de": "Abstimmungen" },
 
-  "Menu.Recent": { "en": "Recent", "de": "Zuletzt" },
+  "Menu.Recent": { "en": "Recently edited", "de": "Zuletzt bearbeitet" },
 
   "Settings.Title": { "en": "Settings", "de": "Einstellungen" },
   "Settings.Profile": { "en": "Profile", "de": "Profil" },

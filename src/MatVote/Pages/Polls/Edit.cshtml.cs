@@ -31,7 +31,8 @@ public sealed class EditModel(AppDbContext db) : AppPageModel
 
     // ---- the first question (only when a poll is created)
 
-    [BindProperty] public string Kind { get; set; } = nameof(QuestionKind.SingleChoice);
+    /// <summary>The kind of the first question; also taken from the address (<c>?kind=Draw</c>, the quick starts of the empty list), checked on the way in.</summary>
+    [BindProperty(SupportsGet = true)] public string Kind { get; set; } = nameof(QuestionKind.SingleChoice);
 
     [BindProperty] public string QuestionText { get; set; } = string.Empty;
 
@@ -71,6 +72,8 @@ public sealed class EditModel(AppDbContext db) : AppPageModel
     {
         if (Id is not { } id)
         {
+            // ?kind= of the address: only a known kind, otherwise the default (the form must never show an unknown value)
+            Kind = (QuestionService.ParseKind(Kind) ?? QuestionKind.SingleChoice).ToString();
             return Page();
         }
 
@@ -138,7 +141,7 @@ public sealed class EditModel(AppDbContext db) : AppPageModel
             return LocalRedirect($"/Polls/Edit?id={id}");
         }
 
-        var kind = Enum.TryParse<QuestionKind>(Kind, out var k) && Enum.IsDefined(k) ? k : QuestionKind.SingleChoice;
+        var kind = QuestionService.ParseKind(Kind) ?? QuestionKind.SingleChoice;
         var options = OptionsText.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Select(o => new OptionInput(null, o, null)).ToList();
         var first = new QuestionInput(kind, QuestionText, null, Required: true, ShuffleOptions: false, AllowAbstain, MaxChoices: null, PointsBudget, RatingMax: 5, DrawCount: 1, DrawFromVoters, options);
         var created = await PollService.CreateAsync(db, UserId, input, first, OpenNow, HttpContext.RequestAborted);

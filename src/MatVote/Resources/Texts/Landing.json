@@ -1,7 +1,8 @@
 {
   "Landing.Description": { "en": "MatVote – polls, surveys and random draws through an anonymous link: yes/no questions, a choice of films or games, points, stars, rankings, results live as charts.", "de": "MatVote – Abstimmungen, Umfragen und Zufallsziehungen über einen anonymen Link: Ja/Nein-Fragen, Auswahl von Filmen oder Spielen, Punkte, Sterne, Rangfolgen, Ergebnisse live als Diagramme." },
-  "Landing.Lead": { "en": "Ask, share a link, see the result – <em>anonymous</em>, live, on any device.", "de": "Fragen, Link teilen, Ergebnis sehen – <em>anonym</em>, live, auf jedem Gerät." },
-  "Landing.Register": { "en": "Register for free", "de": "Kostenlos registrieren" },
+  "Landing.Headline": { "en": "Vote by link\u00a0– anonymous and live", "de": "Abstimmen per Link\u00a0– anonym und live" },
+  "Landing.Lead": { "en": "Ask a question, share a link or QR code, watch the result live. Voters need no account.", "de": "Frage stellen, Link oder QR-Code teilen, Ergebnis live sehen. Wer abstimmt, braucht kein Konto." },
+  "Landing.Register": { "en": "Create account", "de": "Konto erstellen" },
   "Landing.Features": { "en": "Features", "de": "Funktionen" },
   "Landing.Kinds.Title": { "en": "Every kind of vote", "de": "Jede Art von Abstimmung" },
   "Landing.Kinds.Text": { "en": "Yes/no, one or several options, points to spread, stars, a ranking, free text – one question or a whole form.", "de": "Ja/Nein, eine oder mehrere Optionen, Punkte verteilen, Sterne, eine Rangfolge, Freitext – eine Frage oder ein ganzes Formular." },

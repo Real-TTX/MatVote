@@ -1,8 +1,49 @@
 @page "/Polls"
 @model MatVote.Pages.Polls.IndexModel
 @{
-    ViewData["Title"] = L["Polls.Title"].Value;
-    ViewData["PageSub"] = L["Polls.Sub"].Value;
+    ViewData["Title"] = Model.Heading;
+    ViewData["PageSub"] = Model.Sub;
+    if (Model.MenuWord is { } word)
+    {
+        ViewData["Crumbs"] = new List<(string, string?)> { (L["Polls.Title"].Value, "/Polls"), (word, null) };
+    }
+}
+
+@if (Model.Overview is { } o)
+{
+    @* the overview (WS-01): what is running, what came in today, what ends next, what is still a draft *@
+    <div class="mat-stats mv-overview">
+        <a class="mat-stat mat-stat--success" href="/Polls?status=open">
+            <span class="mat-stat__label">@L["Polls.Overview.Open"]</span>
+            <span class="mat-stat__value">@o.Open</span>
+            @Ui.Icon("play", "mat-stat__icon")
+        </a>
+        <div class="mat-stat">
+            <span class="mat-stat__label">@L["Polls.Overview.Today"]</span>
+            <span class="mat-stat__value">@o.BallotsToday</span>
+            <span class="mat-stat__delta">@L["Polls.Overview.Total", o.BallotsTotal]</span>
+            @Ui.Icon("vote", "mat-stat__icon")
+        </div>
+        @if (o.NextClosing is { } next)
+        {
+            var soon = next.ClosesAt - DateTime.UtcNow < TimeSpan.FromHours(24);
+            <a class="mat-stat @(soon ? "mat-stat--warning" : "")" href="@Ui.PollHome(next.Id, PollStatus.Open)" title="@next.Title">
+                <span class="mat-stat__label">@L["Polls.Overview.NextClose"]</span>
+                <span class="mat-stat__value">@next.Title</span>
+                <span class="mat-stat__delta">@Model.Relative(next.ClosesAt)</span>
+                @Ui.Icon("clock", "mat-stat__icon")
+            </a>
+        }
+        @if (o.Drafts > 0)
+        {
+            <a class="mat-stat mat-stat--warning" href="/Polls?status=draft">
+                <span class="mat-stat__label">@L["Polls.Overview.Drafts"]</span>
+                <span class="mat-stat__value">@o.Drafts</span>
+                <span class="mat-stat__delta">@L["Polls.Overview.DraftsHint"]</span>
+                @Ui.Icon("edit", "mat-stat__icon")
+            </a>
+        }
+    </div>
 }
 
 <div class="mat-list">
@@ -11,17 +52,26 @@
     @if (Model.Listing.Rows.Count == 0)
     {
         <partial name="_Empty" model="@(new EmptyStateModel("ballot", L[Model.Toolbar.Total == 0 ? "Polls.Empty.Title" : "Polls.NoMatch"].Value, L[Model.Toolbar.Total == 0 ? "Polls.Empty.Text" : "Lists.ChangeTools"].Value, Model.Toolbar.Total == 0, "/Polls/Edit", L["Polls.New"].Value, Model.Toolbar.UrlReset()))" />
+        @if (Model.Toolbar.Total == 0)
+        {
+            @* the first run (WS-09): three ways to start with a kind already chosen *@
+            <div class="mv-quickstart">
+                <span class="mat-muted">@L["Polls.Empty.Quick"]</span>
+                <a class="mat-btn mat-btn--secondary mat-btn--sm" href="/Polls/Edit?kind=YesNo">@Ui.Icon(QuestionService.Icon(QuestionKind.YesNo))<span>@L["Polls.Quick.YesNo"]</span></a>
+                <a class="mat-btn mat-btn--secondary mat-btn--sm" href="/Polls/Edit?kind=MultipleChoice">@Ui.Icon("calendar")<span>@L["Polls.Quick.Dates"]</span></a>
+                <a class="mat-btn mat-btn--secondary mat-btn--sm" href="/Polls/Edit?kind=Draw">@Ui.Icon(QuestionService.Icon(QuestionKind.Draw))<span>@L["Polls.Quick.Draw"]</span></a>
+            </div>
+        }
     }
     else
     {
-        <mv-table caption="@L["Polls.Title"]">
+        <mv-table caption="@Model.Heading">
             <thead>
                 <tr>
                     <th scope="col">@L["Polls.Col.Title"]</th>
                     <th scope="col">@L["Common.Status"]</th>
                     <th scope="col" class="mat-num">@L["Polls.Col.Ballots"]</th>
-                    <th scope="col" class="mat-num mat-hide-sm">@L["Polls.Col.Questions"]</th>
-                    <th scope="col" class="mat-hide-md">@L["Polls.Col.Changed"]</th>
+                    <th scope="col" class="mat-hide-sm">@L["Polls.List.LastBallot"]</th>
                     <th scope="col"><span class="mat-sr-only">@L["Common.Actions"]</span></th>
                 </tr>
             </thead>
@@ -29,22 +79,33 @@
                 @foreach (var p in Model.Listing.Rows)
                 {
                     var (cls, text, _) = Ui.Status(p.Status);
+                    var meta = p.Status switch
+                    {
+                        PollStatus.Draft => L["Polls.Meta.Draft"].Value,
+                        PollStatus.Open when p.ClosesAt is { } closes => L["Polls.Meta.Ends", Model.Relative(closes)].Value,
+                        PollStatus.Closed when p.ClosedAt is { } closed => L["Polls.Meta.Closed", Model.Relative(closed)].Value,
+                        _ => null,
+                    };
                     <tr>
                         <td data-label="@L["Polls.Col.Title"]" class="mat-table__primary">
-                            <a class="mv-name" href="/Polls/Results?id=@p.Id">@Ui.Icon(QuestionService.Icon(p.FirstKind), "mv-kind-icon")<span>@p.Title</span></a>
-                            @if (p.ClosesAt is { } closes && p.Status == PollStatus.Open)
-                            {
-                                <small class="mat-muted mv-block-line">@L["Polls.ClosesOn", Dates.Stamp(closes, Model.Zone)]</small>
-                            }
+                            <a class="mv-name" href="@Ui.PollHome(p.Id, p.Status)">@p.Title</a>
+                            <span class="mat-muted mv-block-line mv-row-meta">@Ui.Count(p.Questions, "Polls.QuestionsCount")@if (meta is not null) {<text> · @meta</text>}</span>
                         </td>
                         <td data-label="@L["Common.Status"]"><span class="@cls">@text</span></td>
-                        <td data-label="@L["Polls.Col.Ballots"]" class="mat-num mat-mono mat-table__keep-label">@p.Ballots</td>
-                        <td data-label="@L["Polls.Col.Questions"]" class="mat-num mat-mono mat-hide-sm">@p.Questions</td>
-                        <td data-label="@L["Polls.Col.Changed"]" class="mat-mono mat-hide-md">@Dates.Stamp(p.UpdateDate, Model.Zone)</td>
+                        <td data-label="@L["Polls.Col.Ballots"]" class="mat-num"><span class="mv-count">@p.Ballots</span><span class="mv-unit"> @L[p.Ballots == 1 ? "Polls.BallotsUnitOne" : "Polls.BallotsUnit"]</span></td>
+                        <td data-label="@L["Polls.List.LastBallot"]" class="mat-hide-sm"><span class="mv-date">@Dates.StampRelative(p.LastBallotAt, Model.Zone)</span></td>
                         <td class="mat-table__cell-actions">
                             <div class="mat-table__actions">
-                                <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="/Polls/Results?id=@p.Id" aria-label="@L["Polls.ResultsNamed", p.Title]" data-tip="@L["Results.Title"]">@Ui.Icon("bar-chart")</a>
                                 <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="/Polls/Share?id=@p.Id" aria-label="@L["Polls.ShareNamed", p.Title]" data-tip="@L["Share.Title"]">@Ui.Icon("share")</a>
+                                @if (p.Status != PollStatus.Draft)
+                                {
+                                    <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm mat-hide-sm" href="/Polls/Present?id=@p.Id" target="_blank" rel="noopener" aria-label="@L["Polls.PresentNamed", p.Title]" data-tip="@L["Present.Title"]">@Ui.Icon("tv")</a>
+                                }
+                                else
+                                {
+                                    @* a draft cannot be presented: an empty place keeps the buttons of the rows in their columns *@
+                                    <span class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm mat-hide-sm mv-action-gap" aria-hidden="true"></span>
+                                }
                                 <form method="post" asp-page-handler="Duplicate" asp-route-id="@p.Id">
                                     <button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" aria-label="@L["Polls.DuplicateNamed", p.Title]" data-tip="@L["Polls.Duplicate"]">@Ui.Icon("copy")</button>
                                 </form>

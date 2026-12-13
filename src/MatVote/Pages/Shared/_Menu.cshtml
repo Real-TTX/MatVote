@@ -47,7 +47,7 @@
             @foreach (var p in m.Recent)
             {
                 var (_, statusText, statusIcon) = Ui.Status(p.Status);
-                <li><a class="@Cls(active == p.Id)" href="/Polls/Results?id=@p.Id" aria-current="@Cur(active == p.Id)" title="@statusText">@Ui.Icon(statusIcon, "mv-status-icon mv-status-icon--" + p.Status.ToString().ToLowerInvariant())<span>@p.Title</span></a></li>
+                <li><a class="@Cls(active == p.Id)" href="@Ui.PollHome(p.Id, p.Status)" aria-current="@Cur(active == p.Id)" title="@p.Title · @statusText">@Ui.Icon(statusIcon, "mv-status-icon mv-status-icon--" + p.Status.ToString().ToLowerInvariant())<span>@p.Title</span></a></li>
             }
         }
     </ul>

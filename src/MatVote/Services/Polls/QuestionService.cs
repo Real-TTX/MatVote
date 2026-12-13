@@ -41,6 +41,21 @@ public static class QuestionService
         QuestionKind.SingleChoice, QuestionKind.YesNo, QuestionKind.MultipleChoice, QuestionKind.Points, QuestionKind.Rating, QuestionKind.Ranking, QuestionKind.Draw, QuestionKind.Text,
     ];
 
+    /// <summary>
+    /// A kind by its name as a page sends it ("YesNo", also "yesno"); anything else (a number, an unknown word, nothing) is null. A number is no name:
+    /// <c>Enum.TryParse</c> alone would take "3" or "99".
+    /// </summary>
+    public static QuestionKind? ParseKind(string? text)
+    {
+        var name = text?.Trim();
+        if (string.IsNullOrEmpty(name) || !char.IsLetter(name[0]))
+        {
+            return null;
+        }
+
+        return Enum.TryParse<QuestionKind>(name, ignoreCase: true, out var kind) && Kinds.Contains(kind) ? kind : null;
+    }
+
     /// <summary>Does a question of this kind have options (the draw only when it draws from them)?</summary>
     public static bool HasOptions(QuestionKind kind, bool drawFromVoters = false)
         => kind is QuestionKind.SingleChoice or QuestionKind.MultipleChoice or QuestionKind.Points or QuestionKind.Rating or QuestionKind.Ranking

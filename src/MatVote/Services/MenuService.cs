@@ -16,6 +16,9 @@ public sealed record MenuArea(string Id, string Title, string Icon);
 
 public sealed class MenuService(AppDbContext db, CurrentUser me)
 {
+    /// <summary>How many polls the menu lists as changed last.</summary>
+    public const int RecentCount = 5;
+
     private MenuModel? _model;
 
     /// <summary>The menus of the switcher: the polls, the settings of the person and, for an administrator, the administration.</summary>
@@ -47,6 +50,12 @@ public sealed class MenuService(AppDbContext db, CurrentUser me)
         return Under("/Account") ? "settings" : "polls";
     }
 
+    /// <summary>
+    /// Whether the top bar shows the "+" for a new poll (on a small screen; a wide one has the main action in the menu): only on the list of polls.
+    /// A page of one poll has its own buttons up there (present, open the link) and a long title in the crumbs; About, settings and admin are no place to create.
+    /// </summary>
+    public static bool ShowsNewButton(string? path) => string.Equals((path ?? "/").TrimEnd('/'), "/Polls", StringComparison.OrdinalIgnoreCase);
+
     public async Task<MenuModel> GetAsync()
     {
         if (_model is not null)
@@ -57,7 +66,7 @@ public sealed class MenuService(AppDbContext db, CurrentUser me)
         var userId = me.RequiredId;
         _model = new MenuModel
         {
-            Recent = await PollService.RecentAsync(db, userId, 6),
+            Recent = await PollService.RecentAsync(db, userId, RecentCount),
             Counts = await PollService.CountsAsync(db, userId),
         };
         return _model;

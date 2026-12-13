@@ -24,6 +24,30 @@ public sealed class UiTests
     }
 
     [Fact]
+    public void The_plus_of_the_top_bar_is_only_on_the_list_of_polls()
+    {
+        Assert.True(MenuService.ShowsNewButton("/Polls"));
+        Assert.True(MenuService.ShowsNewButton("/polls/"));
+        Assert.False(MenuService.ShowsNewButton("/Polls/Results"));
+        Assert.False(MenuService.ShowsNewButton("/Polls/Edit"));
+        Assert.False(MenuService.ShowsNewButton("/About"));
+        Assert.False(MenuService.ShowsNewButton("/Account"));
+        Assert.False(MenuService.ShowsNewButton(null));
+    }
+
+    [Fact]
+    public void The_overview_shows_on_the_plain_first_page_and_a_filter_names_the_page()
+    {
+        Assert.True(Pages.Polls.IndexModel.ShowsOverview(null, null, 1));
+        Assert.False(Pages.Polls.IndexModel.ShowsOverview("film", null, 1));
+        Assert.False(Pages.Polls.IndexModel.ShowsOverview(null, "open", 1));
+        Assert.False(Pages.Polls.IndexModel.ShowsOverview(null, null, 2));
+        Assert.Equal("Open", Pages.Polls.IndexModel.ViewKey("open"));
+        Assert.Equal("Draft", Pages.Polls.IndexModel.ViewKey("draft"));
+        Assert.Equal("Closed", Pages.Polls.IndexModel.ViewKey("closed"));
+    }
+
+    [Fact]
     public void The_pill_of_a_state_is_a_dot_and_a_word_and_only_an_open_poll_pulses()
     {
         Assert.Equal("mat-pill mat-pill--ok", Ui.Status(PollStatus.Open).Class);

@@ -8,33 +8,49 @@
 }
 
 <section class="mv-hero">
-    @Ui.Logo("lg")
-    <h1>MatVote</h1>
-    <p class="mv-hero__lead">@Html.Raw(L["Landing.Lead"].Value)</p>
+    @* the brand line: the word mark (tile + name), the light or the dark one *@
+    <p class="mv-hero__brand">
+        <img class="mv-brandmark mv-brandmark--light" src="~/img/logo/matvote-logo.svg" alt="@Ui.AppName" width="182" height="48" />
+        <img class="mv-brandmark mv-brandmark--dark" src="~/img/logo/matvote-logo-dark.svg" alt="@Ui.AppName" width="182" height="48" />
+    </p>
+    <h1>@L["Landing.Headline"]</h1>
+    <p class="mv-hero__lead">@L["Landing.Lead"]</p>
     <div class="mat-btn-row mat-btn-row--plain mv-hero__actions">
         @if (Model.RegistrationOpen)
         {
             <a class="mat-btn mat-btn--primary mat-btn--lg" href="/Account/Register">@Ui.Icon("rocket")<span>@L["Landing.Register"]</span></a>
         }
-        <a class="mat-btn mat-btn--secondary mat-btn--lg" href="/Account/Login">@Ui.Icon("login")<span>@L["Account.Login.Title"]</span></a>
+        <a class="mat-btn @(Model.RegistrationOpen ? "mat-btn--secondary" : "mat-btn--primary") mat-btn--lg" href="/Account/Login">@Ui.Icon("login")<span>@L["Account.Login.Title"]</span></a>
     </div>
 </section>
 
 <section class="mv-features" aria-label="@L["Landing.Features"]">
-    <div class="mat-card"><div class="mat-card__body">
-        <h2>@Ui.Icon("ballot")@L["Landing.Kinds.Title"]</h2>
-        <p>@L["Landing.Kinds.Text"]</p>
-    </div></div>
-    <div class="mat-card"><div class="mat-card__body">
-        <h2>@Ui.Icon("eye-off")@L["Landing.Anonymous.Title"]</h2>
-        <p>@L["Landing.Anonymous.Text"]</p>
-    </div></div>
-    <div class="mat-card"><div class="mat-card__body">
-        <h2>@Ui.Icon("bar-chart")@L["Landing.Live.Title"]</h2>
-        <p>@L["Landing.Live.Text"]</p>
-    </div></div>
-    <div class="mat-card"><div class="mat-card__body">
-        <h2>@Ui.Icon("dice")@L["Landing.Draw.Title"]</h2>
-        <p>@L["Landing.Draw.Text"]</p>
-    </div></div>
+    <div class="mat-card mv-feature">
+        <span class="mv-icon-tile mv-icon-tile--md">@Ui.Icon("ballot")</span>
+        <div>
+            <h2>@L["Landing.Kinds.Title"]</h2>
+            <p>@L["Landing.Kinds.Text"]</p>
+        </div>
+    </div>
+    <div class="mat-card mv-feature">
+        <span class="mv-icon-tile mv-icon-tile--md">@Ui.Icon("eye-off")</span>
+        <div>
+            <h2>@L["Landing.Anonymous.Title"]</h2>
+            <p>@L["Landing.Anonymous.Text"]</p>
+        </div>
+    </div>
+    <div class="mat-card mv-feature">
+        <span class="mv-icon-tile mv-icon-tile--md">@Ui.Icon("bar-chart")</span>
+        <div>
+            <h2>@L["Landing.Live.Title"]</h2>
+            <p>@L["Landing.Live.Text"]</p>
+        </div>
+    </div>
+    <div class="mat-card mv-feature">
+        <span class="mv-icon-tile mv-icon-tile--md">@Ui.Icon("dice")</span>
+        <div>
+            <h2>@L["Landing.Draw.Title"]</h2>
+            <p>@L["Landing.Draw.Text"]</p>
+        </div>
+    </div>
 </section>

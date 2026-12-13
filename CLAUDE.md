@@ -42,7 +42,7 @@ src/MatVote
   Data/                      Entities.cs (User, UserSession, Poll, Question, QuestionOption, Ballot, Answer, Draw, DrawWinner, VoterRoll, PollImage, SystemSetting), AppDbContext.cs, Migrations/
   Services/Polls/            THE business layer, static classes (permission check in every function, not in the pages):
                              PollAccess (owned polls only, by token for the link; StatusOf = Open with a passed ClosesAt is Closed; ResultsVisible), Outcome<T>,
-                             PollService (list/counts/recent, header of the tabs, create with the first question, update, open/close, duplicate, delete (soft), new token, reset, ballots list, take a ballot out, close expired),
+                             PollService (list (+ last ballot)/counts/recent/overview (running, drafts, ballots today, next to close), header of the tabs, create with the first question, update, open/close, duplicate, delete (soft), new token, reset, ballots list, take a ballot out, close expired),
                              QuestionService (Check = the rules of every kind, Save with options kept by id (votes stay; another kind drops the answers), delete, move),
                              BallotService (the page of the link: Load with the voter's values and the shuffled options; Submit = every field checked against its question, one ballot per voter token),
                              ResultService (counting per kind, ties, draws, revision for the live update, CSV), DrawService (RandomNumberGenerator, winners stored with their labels),
@@ -57,7 +57,7 @@ src/MatVote
   Platform/                  MatVotePlatform (the description: tiles, settings, actions, consumes, launcher + quick actions, admin widgets), MatVoteIdentityUsers
   Controls/                  ONE code base per control: <mv-field> (text … choices (cards with an icon; compact tiles; a Choice can be Disabled alone + DescribedBy), stepper (unit), short, switch, date/time pickers, show-if),
                              <mv-buttons> (sticky), <mv-table>, <mv-tabs>/<mv-tab>
-  Pages/Polls/               Index (list), Edit (tab General; also the creation with the first question; handler Status = start/close/restart from the state bar of every tab), Questions (tab, list),
+  Pages/Polls/               Index (list: overview tiles unfiltered, a title per state filter, quick starts on the first run), Edit (tab General (?kind= of the address checked by QuestionService.ParseKind); also the creation with the first question; handler Status = start/close/restart from the state bar of every tab), Questions (tab, list),
                              Question (one question with its option rows), Share (tab Link: link, QR, web share, mail), Results (tab: live partial, draws, CSV, reset), Ballots (tab, list), Present (projector, _LayoutPublic)
   Pages/Vote/                Index (/v/{token}: the ballot; voter cookie "mv.voter" with the path of the link), Results (/v/{token}/results, as far as the poll allows)
   Pages/Shared/              _Layout (shell), _LayoutPublic (link and presentation, no menu; MatVote only at the foot, the offline badge in the corner), _LayoutAuth, _Prefs (language + theme side by side, at the foot of both), _Menu, _PollHead (tabs + state bar),
@@ -88,7 +88,7 @@ limits, budget, a full ranking). The CSP forbids inline script and style (bars a
 would read as a formula get an apostrophe. Draws use `RandomNumberGenerator`.
 
 **UI (MatDesign rules)**: CRUD = list page (toolbar above, table, pager under it, actions left below) + separate edit page (Save, Back, space, Delete); a poll has five **tabs**
-(General, Questions, Link, Results, Ballots) that are pages of their own, with the state bar under them (on a phone the inactive tabs show icon + count only); crumbs Polls / title (`Ui.PollHome`) / tab. A state pill is a dot + word (no icon), it pulses only in the state bar. The top-bar "+" only among the polls and only up to 900 px. Dates and counts use `.mv-date`/`.mv-count`, not mono. Icons via `Ui.Icon` (toolkit sprite + `wwwroot/img/app-icons.svg`; a missing name
+(General, Questions, Link, Results, Ballots) that are pages of their own, with the state bar under them (on a phone the inactive tabs show icon + count only); crumbs Polls / title (`Ui.PollHome`) / tab. A state pill is a dot + word (no icon), it pulses only in the state bar. The top-bar "+" only on the list of polls (`MenuService.ShowsNewButton`) and only up to 900 px; a poll title links to `Ui.PollHome` everywhere (list, menu, crumbs). Dates and counts use `.mv-date`/`.mv-count`, not mono. Icons via `Ui.Icon` (toolkit sprite + `wwwroot/img/app-icons.svg`; a missing name
 fails `IconTests`). Every `td` has `data-label`. The version at the foot of the menu links to `/About`. The pages of the link are phone-first (one column, 44 px targets, 16 px fields).
 
 **Code**: Microsoft C# guidelines, file-scoped namespaces, `.editorconfig`. The business layer is static classes taking the `AppDbContext` and the actor. No database queries in page models or views

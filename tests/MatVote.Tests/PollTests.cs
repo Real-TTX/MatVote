@@ -340,6 +340,66 @@ public sealed class PollTests
         Assert.Null(PollImageService.Url((await PollService.GetAsync(t.Db, alice.Id, poll.Id))!.Poll));
     }
 
+    [DbFact]
+    public async Task The_overview_counts_the_own_polls_and_the_ballots_of_today_and_the_list_knows_the_last_ballot()
+    {
+        await using var t = await TestDatabase.CreateAsync();
+        var alice = await t.AddUserAsync("Alice");
+        var mallory = await t.AddUserAsync("Mallory");
+        var now = DateTime.UtcNow;
+        var (later, qLater) = await CreateAsync(t.Db, alice.Id, Question(QuestionKind.YesNo), Settings("Later", closes: now.AddDays(3)));
+        var (soon, qSoon) = await CreateAsync(t.Db, alice.Id, Question(QuestionKind.YesNo), Settings("Soon", closes: now.AddHours(5)));
+        var (draft, _) = await CreateAsync(t.Db, alice.Id, Question(QuestionKind.YesNo), Settings("Draft"), open: false);
+        var (ended, _) = await CreateAsync(t.Db, alice.Id, Question(QuestionKind.YesNo), Settings("Ended", closes: now.AddDays(1)));
+        var (theirs, qTheirs) = await CreateAsync(t.Db, mallory.Id, Question(QuestionKind.YesNo), Settings("Theirs", closes: now.AddHours(1)));
+
+        async Task VoteAsync(Poll poll, Question q) => Assert.True((await BallotService.SubmitAsync(t.Db, poll.Token, Guid.NewGuid(), Ballot((BallotService.Field(q.Id), ["yes"])))).Saved);
+        await VoteAsync(later, qLater);
+        await VoteAsync(later, qLater);
+        await VoteAsync(soon, qSoon);
+        await VoteAsync(soon, qSoon);
+        await VoteAsync(theirs, qTheirs);
+
+        // one ballot of "Later" came in three days ago; one of "Soon" is taken out; the closing time of "Ended" passed (not yet written down)
+        var old = await t.Db.Ballots.Where(b => b.PollId == later.Id).OrderBy(b => b.Id).Select(b => b.Id).FirstAsync();
+        await t.Db.Ballots.Where(b => b.Id == old).ExecuteUpdateAsync(s => s.SetProperty(b => b.CreateDate, now.AddDays(-3)).SetProperty(b => b.UpdateDate, now.AddDays(-3)));
+        var taken = await t.Db.Ballots.Where(b => b.PollId == soon.Id).OrderBy(b => b.Id).Select(b => b.Id).FirstAsync();
+        Assert.True(await PollService.DeleteBallotAsync(t.Db, alice.Id, soon.Id, taken));
+        await t.Db.Polls.Where(p => p.Id == ended.Id).ExecuteUpdateAsync(s => s.SetProperty(p => p.ClosesAt, now.AddMinutes(-5)));
+
+        var o = await PollService.OverviewAsync(t.Db, alice.Id, "Europe/Berlin");
+        Assert.Equal((2, 1), (o.Open, o.Drafts));
+        Assert.Equal(3, o.BallotsTotal);
+        Assert.Equal(2, o.BallotsToday);
+        Assert.Equal(soon.Id, o.NextClosing!.Id);
+        Assert.Equal("Soon", o.NextClosing.Title);
+
+        // nobody else's poll, ballot or closing time
+        var empty = await PollService.OverviewAsync(t.Db, (await t.AddUserAsync("Bob")).Id, "Europe/Berlin");
+        Assert.Equal(new PollOverview(0, 0, 0, 0, null), empty);
+
+        var rows = (await PollService.ListAsync(t.Db, alice.Id, new PollQuery(null, null, "title", false), 1, 25)).Rows.ToDictionary(r => r.Title);
+        Assert.Null(rows["Draft"].LastBallotAt);
+        Assert.NotNull(rows["Later"].LastBallotAt);
+        Assert.True(rows["Later"].LastBallotAt > now.AddDays(-1)); // the newer of the two
+        Assert.Equal(PollStatus.Closed, rows["Ended"].Status);
+        Assert.NotNull(rows["Ended"].ClosedAt);
+        Assert.Null(rows["Soon"].ClosedAt);
+        Assert.Equal(draft.Id, rows["Draft"].Id);
+    }
+
+    [Fact]
+    public void A_kind_from_the_address_is_only_a_known_name()
+    {
+        Assert.Equal(QuestionKind.Draw, QuestionService.ParseKind("Draw"));
+        Assert.Equal(QuestionKind.YesNo, QuestionService.ParseKind(" yesno "));
+        Assert.Null(QuestionService.ParseKind("3"));
+        Assert.Null(QuestionService.ParseKind("99"));
+        Assert.Null(QuestionService.ParseKind("Nonsense"));
+        Assert.Null(QuestionService.ParseKind(null));
+        Assert.Null(QuestionService.ParseKind(string.Empty));
+    }
+
     [Fact]
     public void A_header_image_is_judged_by_its_content()
     {
