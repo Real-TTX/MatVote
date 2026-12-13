@@ -63,11 +63,11 @@ src/MatVote
   Pages/Shared/              _Layout (shell), _LayoutPublic (link and presentation, no menu; MatVote only at the foot, the offline badge in the corner), _LayoutAuth, _Prefs (language + theme side by side, at the foot of both), _Menu, _PollHead (tabs + state bar),
                              _PollTopActions (present + open the link, top bar of every tab), _Results (THE results partial, live), _Toolbar, _Pager, _Empty, _StateCard (a state instead of content: icon tile, title, text, actions)
   wwwroot/css/app.css        the accent + the mv- patterns, in 16 banner sections with an owner each (1 tokens, 2 patterns: icon tile/line, surface, eyebrow, facts, state card, form column, date/count, 3 canvas, 4 shell, 5 poll head ...)
-  Pages/ResultsView.cs       the model of _Results (owner or not, the fragment address of the live update, the draw to reveal)
+  Pages/ResultsView.cs       the model of _Results (owner or not, the fragment address of the live update, the draw to reveal, the projector (Large); Final, Empty; "At a glance" (Summary), ranking places, the line under a draw)
   Resources/Texts/           the text catalog (en + de): Polls (+ Kind), Questions, Vote, Results (+ Draw, Present, Ballots, Csv), Share (+ Invite), About, Js (for scripts) ...
   wwwroot/js/poll-edit.js    option rows (add, move, remove, renumber), Web Share button
   wwwroot/js/vote.js         the ballot: draft on the device (mv.draft.<token>), offline queue (mv.pending.<token>), points left, limit of a multiple choice, local closing time
-  wwwroot/js/results.js      live update (?rev= → 204 or the new partial, MatUi.refresh), offline state, the reveal of a draw, full screen
+  wwwroot/js/results.js      live update (?rev= → 204 or the new partial, MatUi.refresh; data-final = the final result, it stops), offline state, the reveal of a draw (rows land one by one; on the projector also a draw that comes with the live update), full screen, slides of the projector (all / one by one, arrow keys, mv.present.mode)
   wwwroot/sw.js              service worker: static cache, the pages of a link offline (mv-pages), offline.html; never the live fragment, the QR codes or a POST
 tests/MatVote.Tests          PollTests (business layer on PostgreSQL + rules), PlatformTests/PlatformAppTests, AccountTests, HeadlessInstallTests, TextCatalogTests, IconTests, UiTests (Ui/Dates helpers, mv-field/mv-buttons attributes)
 ```

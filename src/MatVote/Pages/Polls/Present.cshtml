@@ -4,14 +4,24 @@
     Layout = "_LayoutPublic";
     ViewData["Title"] = Model.Head.Title;
     ViewData["Width"] = "wide";
+    var ballots = Model.View.Results.Ballots;
+    var count = Model.View.Results.Questions.Count;
 }
 
 @section TopActions {
+    @if (count > 1)
+    {
+        @* all questions at once, or one by one (the script shows it, keeps the choice and picks "one by one" for more than three questions) *@
+        <div class="mat-seg mv-present__modes" role="group" aria-label="@L["Present.Mode"]" data-present-modes hidden>
+            <button type="button" class="mat-seg__btn" data-present-mode="all" aria-pressed="false">@L["Present.All"]</button>
+            <button type="button" class="mat-seg__btn" data-present-mode="single" aria-pressed="false">@L["Present.Single"]</button>
+        </div>
+    }
     <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon" data-fullscreen hidden aria-label="@L["Present.Fullscreen"]" data-tip="@L["Present.Fullscreen"]">@Ui.Icon("maximize")</button>
     <a class="mat-btn mat-btn--ghost mat-btn--icon" href="/Polls/Results?id=@Model.Id" aria-label="@L["Present.Leave"]" data-tip="@L["Present.Leave"]">@Ui.Icon("x")</a>
 }
 
-<div class="mv-present">
+<div class="mv-present" data-present data-questions="@count">
     <aside class="mv-present__join">
         @if (PollImageService.Url(Model.View.Results.Poll) is { } image)
         {
@@ -20,10 +30,18 @@
         <h1 class="mv-present__title">@Model.Head.Title</h1>
         <p class="mv-present__lead">@L["Present.Join"]</p>
         <img class="mv-present__qr" src="/v/@Model.Head.Token/qr.svg" alt="@L["Share.Qr.Alt", Model.Head.Title]" width="320" height="320" />
-        <p class="mv-present__link mat-mono">@Model.Link</p>
+        <p class="mv-present__link">@Model.ShortLink</p>
+        <p class="mv-present__count" data-present-count data-one="@L["Present.VotesOne"]" data-many="@L["Present.Votes"]"><strong>@ballots</strong> <span>@L[ballots == 1 ? "Present.VotesOne" : "Present.Votes"]</span></p>
     </aside>
     <section class="mv-present__results" aria-label="@L["Results.Title"]">
-        <p class="mv-live" data-live-state hidden></p>
+        @if (count > 1)
+        {
+            <div class="mv-slides" data-slides-nav hidden>
+                <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon" data-slide="-1" aria-label="@L["Present.Prev"]" data-tip="@L["Present.Prev"]">@Ui.Icon("chevron-left")</button>
+                <span class="mv-slides__pos" data-slide-pos data-format="@L["Present.Position"]" aria-live="polite"></span>
+                <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon" data-slide="1" aria-label="@L["Present.Next"]" data-tip="@L["Present.Next"]">@Ui.Icon("chevron-right")</button>
+            </div>
+        }
         <partial name="_Results" model="Model.View" />
     </section>
 </div>
