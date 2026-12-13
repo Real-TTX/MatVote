@@ -508,6 +508,8 @@ body:has(.mv-present) .mv-public-foot { display: none; }
 @media (min-width: 600px) {
   .mv-rating { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--mat-space-3); }
   .mv-rating > .mv-rating__label { float: left; padding: 0; }
+  /* the stars stand right: a value as wide as "Not rated" keeps them in one column whether an option is rated or not */
+  .mv-rating .mat-rating__value { min-width: 7.5em; }
 }
 @media (max-width: 599px) { .mv-rating { --mat-rating-icon: 26px; } }
 
