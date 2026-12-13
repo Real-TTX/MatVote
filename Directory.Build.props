@@ -17,7 +17,7 @@
          local   : local-<date>                                            (everything else, the local stack) -->
   <PropertyGroup>
     <MatVoteMajor>0</MatVoteMajor>
-    <MatVoteMinor>1</MatVoteMinor>
+    <MatVoteMinor>2</MatVoteMinor>
 
     <BuildNumber Condition="'$(BuildNumber)' == ''">0</BuildNumber>
     <Channel Condition="'$(Channel)' == ''">local</Channel>

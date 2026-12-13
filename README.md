@@ -12,6 +12,8 @@ Ein App-Container und PostgreSQL. Port **7083**.
 
 ![Die Ergebnisse einer Abstimmung: Balken, Ja/Nein-Verteilung, Gewinner](docs/images/results.png)
 
+Wie die Oberfläche im Dezember 2026 überarbeitet wurde (vorher/nachher): [docs/redesign-2026-12.md](docs/redesign-2026-12.md).
+
 ---
 
 ## Auf einen Blick
