@@ -59,6 +59,8 @@ src/MatVote
                              <mv-buttons> (sticky), <mv-table>, <mv-tabs>/<mv-tab>
   Pages/Polls/               Index (list), Edit (tab General; also the creation with the first question; handler Status = start/close/restart from the state bar of every tab), Questions (tab, list),
                              Question (one question with its option rows), Share (tab Link: link, QR, web share, mail), Results (tab: live partial, draws, CSV, reset), Ballots (tab, list), Present (projector, _LayoutPublic)
+  Pages/Error                every status code + exceptions: ErrorModel.Describe(code, failed path, signed in) = kind, texts, icon, frame (under /v/: _LayoutPublic, a 404 = "this link does not work", no button;
+                             signed in: the shell; else _LayoutAuth; a 500 never the shell), drawn as _StateCard
   Pages/Vote/                Index (/v/{token}: the ballot; voter cookie "mv.voter" with the path of the link), Results (/v/{token}/results, as far as the poll allows)
   Pages/Shared/              _Layout (shell), _LayoutPublic (link and presentation, no menu; MatVote only at the foot, the offline badge in the corner), _LayoutAuth, _Prefs (language + theme side by side, at the foot of both), _Menu, _PollHead (tabs + state bar),
                              _PollTopActions (present + open the link, top bar of every tab), _Results (THE results partial, live), _Toolbar, _Pager, _Empty, _StateCard (a state instead of content: icon tile, title, text, actions)
@@ -69,7 +71,7 @@ src/MatVote
   wwwroot/js/vote.js         the ballot: draft on the device (mv.draft.<token>), offline queue (mv.pending.<token>), points left, limit of a multiple choice, local closing time
   wwwroot/js/results.js      live update (?rev= → 204 or the new partial, MatUi.refresh), offline state, the reveal of a draw, full screen
   wwwroot/sw.js              service worker: static cache, the pages of a link offline (mv-pages), offline.html; never the live fragment, the QR codes or a POST
-tests/MatVote.Tests          PollTests (business layer on PostgreSQL + rules), PlatformTests/PlatformAppTests, AccountTests, HeadlessInstallTests, TextCatalogTests, IconTests, UiTests (Ui/Dates helpers, mv-field/mv-buttons attributes)
+tests/MatVote.Tests          PollTests (business layer on PostgreSQL + rules), PlatformTests/PlatformAppTests, AccountTests, ErrorPageTests, HeadlessInstallTests, TextCatalogTests (+ no text of another app), IconTests, UiTests (Ui/Dates helpers, mv-field/mv-buttons attributes)
 ```
 
 ## Conventions

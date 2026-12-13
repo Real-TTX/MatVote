@@ -13,10 +13,11 @@
   "Landing.Draw.Text": { "en": "Draw from a list or among everyone who joins, and settle a tie by lot.", "de": "Aus einer Liste oder unter allen Teilnehmenden ziehen, und einen Gleichstand per Los entscheiden." },
 
   "Errors.Home": { "en": "To the start page", "de": "Zur Startseite" },
+  "Errors.Polls": { "en": "To my polls", "de": "Zu meinen Abstimmungen" },
   "Errors.General.Title": { "en": "Something went wrong", "de": "Etwas ist schiefgegangen" },
   "Errors.General.Text": { "en": "Please try again in a moment.", "de": "Bitte versuche es gleich noch einmal." },
-  "Errors.NotFound.Title": { "en": "Not found", "de": "Nicht gefunden" },
-  "Errors.NotFound.Text": { "en": "This page does not exist, or it belongs to somebody else. A link to a poll stops working when its owner makes a new one.", "de": "Diese Seite gibt es nicht, oder sie gehört jemand anderem. Ein Link zu einer Abstimmung funktioniert nicht mehr, wenn der Eigentümer einen neuen erzeugt." },
+  "Errors.NotFound.Title": { "en": "Page not found", "de": "Seite nicht gefunden" },
+  "Errors.NotFound.Text": { "en": "This address does not exist, or you have no access to it.", "de": "Diese Adresse gibt es nicht, oder du hast keinen Zugriff darauf." },
   "Errors.Forbidden.Title": { "en": "No access", "de": "Kein Zugriff" },
   "Errors.Forbidden.Text": { "en": "You lack the permission for this.", "de": "Dafür fehlt die Berechtigung." },
   "Errors.BadRequest.Title": { "en": "Invalid request", "de": "Ungültige Anfrage" },

@@ -7,6 +7,8 @@
   "Vote.NotStarted.Title": { "en": "Not started yet", "de": "Noch nicht gestartet" },
   "Vote.NotStarted": { "en": "This poll has not started yet. Come back later or reload the page.", "de": "Diese Abstimmung hat noch nicht begonnen. Schau später wieder vorbei oder lade die Seite neu." },
   "Vote.Reload": { "en": "Reload", "de": "Neu laden" },
+  "Vote.LinkNotFound.Title": { "en": "This link does not work", "de": "Dieser Link funktioniert nicht" },
+  "Vote.LinkNotFound.Text": { "en": "It is incomplete or was replaced by a new one. Ask the person who shared it for the current link.", "de": "Er ist unvollständig oder wurde durch einen neuen ersetzt. Frag die Person, die ihn geteilt hat, nach dem aktuellen Link." },
   "Vote.Closed.Title": { "en": "Voting has ended", "de": "Die Abstimmung ist beendet" },
   "Vote.Closed": { "en": "Thank you for your interest – this poll takes no more votes.", "de": "Danke für dein Interesse – diese Abstimmung nimmt keine Stimmen mehr an." },
   "Vote.Closed.Voted": { "en": "Your vote was counted. This poll takes no more votes.", "de": "Deine Stimme wurde gezählt. Diese Abstimmung nimmt keine Stimmen mehr an." },
