@@ -152,7 +152,8 @@
       }
     }, 90);
   }
-  reveal(document.querySelector('[data-draw-reveal]'));
+  // data-* attributes are always rendered by Razor (an empty one for "not this draw"), so the value is compared
+  reveal(document.querySelector('[data-draw-reveal="1"]'));
 
   // ---- the presentation: all questions, or one by one
   var present = document.querySelector('[data-present]');
