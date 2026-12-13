@@ -51,21 +51,25 @@ src/MatVote
   Services/Accounts/          Profiles (own account), UserAdmin (accounts for administrators; the last administrator stays)
   Services/Mail/MailService  MatSMTP through MailKit, queued in the background; off unless MATSMTP_HOST is set
   Services/Auth/             CurrentUser, PasswordService, SessionService (sessions in the DB), AccountService, ExternalSignInService (MatIdentity), AccountDataService (GDPR export/erase)
-  Services/                  Ui (icons, logo, state pills, numbers), MenuService, InstanceService (numbers, settings, housekeeping), ListModels (toolbar, pager), Dates (zones, ToUtc/ToFields), Assets
+  Services/                  Ui (icons, logo, state pills (Status + StatusBusy), PollHome (draft → Questions, else Results), Count (key / keyOne), numbers), MenuService, InstanceService (numbers, settings, housekeeping),
+                             ListModels (toolbar, pager), Dates (zones, ToUtc/ToFields, StampRelative "Heute, 14:05"), EmptyStateModel (+ StateCardModel, StateAction), Assets
   MatPlatform/               copy of the shared package (MatDesign 2.4.0; tools/matplatform-copy.js of MatDesign). Never edit here.
   Platform/                  MatVotePlatform (the description: tiles, settings, actions, consumes, launcher + quick actions, admin widgets), MatVoteIdentityUsers
-  Controls/                  ONE code base per control: <mv-field> (text … choices (cards with an icon), stepper, switch, date/time pickers, show-if), <mv-buttons>, <mv-table>, <mv-tabs>/<mv-tab>
+  Controls/                  ONE code base per control: <mv-field> (text … choices (cards with an icon; compact tiles; a Choice can be Disabled alone + DescribedBy), stepper (unit), short, switch, date/time pickers, show-if),
+                             <mv-buttons> (sticky), <mv-table>, <mv-tabs>/<mv-tab>
   Pages/Polls/               Index (list), Edit (tab General; also the creation with the first question; handler Status = start/close/restart from the state bar of every tab), Questions (tab, list),
                              Question (one question with its option rows), Share (tab Link: link, QR, web share, mail), Results (tab: live partial, draws, CSV, reset), Ballots (tab, list), Present (projector, _LayoutPublic)
   Pages/Vote/                Index (/v/{token}: the ballot; voter cookie "mv.voter" with the path of the link), Results (/v/{token}/results, as far as the poll allows)
-  Pages/Shared/              _Layout (shell), _LayoutPublic (link and presentation, no menu; MatVote only at the foot, the offline badge in the corner), _LayoutAuth, _Prefs (language + theme side by side, at the foot of both), _Menu, _PollHead (tabs + state bar), _Results (THE results partial, live), _Toolbar, _Pager, _Empty
+  Pages/Shared/              _Layout (shell), _LayoutPublic (link and presentation, no menu; MatVote only at the foot, the offline badge in the corner), _LayoutAuth, _Prefs (language + theme side by side, at the foot of both), _Menu, _PollHead (tabs + state bar),
+                             _PollTopActions (present + open the link, top bar of every tab), _Results (THE results partial, live), _Toolbar, _Pager, _Empty, _StateCard (a state instead of content: icon tile, title, text, actions)
+  wwwroot/css/app.css        the accent + the mv- patterns, in 16 banner sections with an owner each (1 tokens, 2 patterns: icon tile/line, surface, eyebrow, facts, state card, form column, date/count, 3 canvas, 4 shell, 5 poll head ...)
   Pages/ResultsView.cs       the model of _Results (owner or not, the fragment address of the live update, the draw to reveal)
   Resources/Texts/           the text catalog (en + de): Polls (+ Kind), Questions, Vote, Results (+ Draw, Present, Ballots, Csv), Share (+ Invite), About, Js (for scripts) ...
   wwwroot/js/poll-edit.js    option rows (add, move, remove, renumber), Web Share button
   wwwroot/js/vote.js         the ballot: draft on the device (mv.draft.<token>), offline queue (mv.pending.<token>), points left, limit of a multiple choice, local closing time
   wwwroot/js/results.js      live update (?rev= → 204 or the new partial, MatUi.refresh), offline state, the reveal of a draw, full screen
   wwwroot/sw.js              service worker: static cache, the pages of a link offline (mv-pages), offline.html; never the live fragment, the QR codes or a POST
-tests/MatVote.Tests          PollTests (business layer on PostgreSQL + rules), PlatformTests/PlatformAppTests, AccountTests, HeadlessInstallTests, TextCatalogTests, IconTests
+tests/MatVote.Tests          PollTests (business layer on PostgreSQL + rules), PlatformTests/PlatformAppTests, AccountTests, HeadlessInstallTests, TextCatalogTests, IconTests, UiTests (Ui/Dates helpers, mv-field/mv-buttons attributes)
 ```
 
 ## Conventions
@@ -84,7 +88,7 @@ limits, budget, a full ranking). The CSP forbids inline script and style (bars a
 would read as a formula get an apostrophe. Draws use `RandomNumberGenerator`.
 
 **UI (MatDesign rules)**: CRUD = list page (toolbar above, table, pager under it, actions left below) + separate edit page (Save, Back, space, Delete); a poll has five **tabs**
-(General, Questions, Link, Results, Ballots) that are pages of their own, with the state bar under them. Icons via `Ui.Icon` (toolkit sprite + `wwwroot/img/app-icons.svg`; a missing name
+(General, Questions, Link, Results, Ballots) that are pages of their own, with the state bar under them (on a phone the inactive tabs show icon + count only); crumbs Polls / title (`Ui.PollHome`) / tab. A state pill is a dot + word (no icon), it pulses only in the state bar. The top-bar "+" only among the polls and only up to 900 px. Dates and counts use `.mv-date`/`.mv-count`, not mono. Icons via `Ui.Icon` (toolkit sprite + `wwwroot/img/app-icons.svg`; a missing name
 fails `IconTests`). Every `td` has `data-label`. The version at the foot of the menu links to `/About`. The pages of the link are phone-first (one column, 44 px targets, 16 px fields).
 
 **Code**: Microsoft C# guidelines, file-scoped namespaces, `.editorconfig`. The business layer is static classes taking the `AppDbContext` and the actor. No database queries in page models or views

@@ -67,14 +67,14 @@
                 {
                     @if (q.Texts.Count == 0)
                     {
-                        <p class="mv-muted">@L["Results.NoAnswers"]</p>
+                        <p class="mat-muted">@L["Results.NoAnswers"]</p>
                     }
                     else
                     {
                         <ul class="mv-texts">
                             @foreach (var t in q.Texts)
                             {
-                                <li><p>@t.Text</p><small class="mv-muted">@Dates.Stamp(t.Date, Model.Zone)</small></li>
+                                <li><p>@t.Text</p><small class="mat-muted">@Dates.Stamp(t.Date, Model.Zone)</small></li>
                             }
                         </ul>
                         @if (q.TextCount > q.Texts.Count)
@@ -96,12 +96,12 @@
                                     <li class="mv-draw__winner" data-winner>@Ui.Icon("trophy")<span>@w</span></li>
                                 }
                             </ol>
-                            <p class="mv-muted mv-draw__meta">@L["Draw.Meta", Dates.Stamp(last.Date, Model.Zone), last.PoolSize]</p>
+                            <p class="mat-muted mv-draw__meta">@L["Draw.Meta", Dates.Stamp(last.Date, Model.Zone), last.PoolSize]</p>
                         </div>
                     }
                     else
                     {
-                        <p class="mv-muted">@L[q.Question.DrawFromVoters ? "Draw.NotYet.Voters" : "Draw.NotYet.Options", q.Pool.Count]</p>
+                        <p class="mat-muted">@L[q.Question.DrawFromVoters ? "Draw.NotYet.Voters" : "Draw.NotYet.Options", q.Pool.Count]</p>
                     }
 
                     @if (Model.Owner)
@@ -144,7 +144,7 @@
                 {
                     @if (q.Answered == 0)
                     {
-                        <p class="mv-muted">@L["Results.NoAnswers"]</p>
+                        <p class="mat-muted">@L["Results.NoAnswers"]</p>
                     }
 
                     <ol class="mv-bars">

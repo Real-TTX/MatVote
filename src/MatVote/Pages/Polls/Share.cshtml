@@ -2,12 +2,12 @@
 @model MatVote.Pages.Polls.ShareModel
 @{
     ViewData["Title"] = Model.Head.Title;
-    ViewData["Crumbs"] = new List<(string, string?)> { (L["Polls.Title"].Value, "/Polls"), (Model.Head.Title, $"/Polls/Results?id={Model.Id}"), (L["Polls.Tab.Share"].Value, null) };
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Polls.Title"].Value, "/Polls"), (Model.Head.Title, Ui.PollHome(Model.Id, Model.Head.Status)), (L["Polls.Tab.Share"].Value, null) };
     ViewData["ActivePoll"] = Model.Id;
 }
 
 @section TopActions {
-    <a class="mat-btn mat-btn--secondary mat-btn--icon" href="/v/@Model.Head.Token" target="_blank" rel="noopener" aria-label="@L["Polls.OpenLink"]" data-tip="@L["Polls.OpenLink"]">@Ui.Icon("external")</a>
+    <partial name="_PollTopActions" model="Model.Head" />
 }
 
 <partial name="_PollHead" model='(Model.Head, "share")' />
@@ -69,7 +69,7 @@
                 }
                 else
                 {
-                    <p class="mv-muted">@L["Invite.NoMail"]</p>
+                    <p class="mat-muted">@L["Invite.NoMail"]</p>
                 }
             </div>
         </div>

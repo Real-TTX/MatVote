@@ -28,16 +28,16 @@
             <tbody>
                 @foreach (var p in Model.Listing.Rows)
                 {
-                    var (cls, text, icon) = Ui.Status(p.Status);
+                    var (cls, text, _) = Ui.Status(p.Status);
                     <tr>
                         <td data-label="@L["Polls.Col.Title"]" class="mat-table__primary">
                             <a class="mv-name" href="/Polls/Results?id=@p.Id">@Ui.Icon(QuestionService.Icon(p.FirstKind), "mv-kind-icon")<span>@p.Title</span></a>
                             @if (p.ClosesAt is { } closes && p.Status == PollStatus.Open)
                             {
-                                <small class="mv-muted mv-block-line">@L["Polls.ClosesOn", Dates.Stamp(closes, Model.Zone)]</small>
+                                <small class="mat-muted mv-block-line">@L["Polls.ClosesOn", Dates.Stamp(closes, Model.Zone)]</small>
                             }
                         </td>
-                        <td data-label="@L["Common.Status"]"><span class="@cls">@Ui.Icon(icon)@text</span></td>
+                        <td data-label="@L["Common.Status"]"><span class="@cls">@text</span></td>
                         <td data-label="@L["Polls.Col.Ballots"]" class="mat-num mat-mono mat-table__keep-label">@p.Ballots</td>
                         <td data-label="@L["Polls.Col.Questions"]" class="mat-num mat-mono mat-hide-sm">@p.Questions</td>
                         <td data-label="@L["Polls.Col.Changed"]" class="mat-mono mat-hide-md">@Dates.Stamp(p.UpdateDate, Model.Zone)</td>

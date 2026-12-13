@@ -2,9 +2,13 @@
 @model MatVote.Pages.Polls.BallotsModel
 @{
     ViewData["Title"] = Model.Head.Title;
-    ViewData["Crumbs"] = new List<(string, string?)> { (L["Polls.Title"].Value, "/Polls"), (Model.Head.Title, $"/Polls/Results?id={Model.Id}"), (L["Polls.Tab.Ballots"].Value, null) };
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Polls.Title"].Value, "/Polls"), (Model.Head.Title, Ui.PollHome(Model.Id, Model.Head.Status)), (L["Polls.Tab.Ballots"].Value, null) };
     ViewData["ActivePoll"] = Model.Id;
     var n = 0;
+}
+
+@section TopActions {
+    <partial name="_PollTopActions" model="Model.Head" />
 }
 
 <partial name="_PollHead" model='(Model.Head, "ballots")' />
@@ -18,7 +22,7 @@
 
         @if (roll.Names.Count == 0)
         {
-            <partial name="_Empty" model="@(new EmptyStateModel("users", L[Model.Toolbar.Total == 0 ? "Ballots.Roll.Empty.Title" : "Ballots.Roll.NoMatch"].Value, L[Model.Toolbar.Total == 0 ? "Ballots.Empty.Text" : "Lists.ChangeTools"].Value, Model.Toolbar.Total == 0, $"/Polls/Share?id={Model.Id}", L["Share.Title"].Value, Model.Toolbar.UrlReset()))" />
+            <partial name="_Empty" model="@(new EmptyStateModel("users", L[Model.Toolbar.Total == 0 ? "Ballots.Roll.Empty.Title" : "Ballots.Roll.NoMatch"].Value, L[Model.Toolbar.Total == 0 ? "Ballots.Empty.Text" : "Lists.ChangeTools"].Value, Model.Toolbar.Total == 0, $"/Polls/Share?id={Model.Id}", L["Share.Title"].Value, Model.Toolbar.UrlReset(), ActionIcon: "share"))" />
         }
         else
         {
@@ -49,7 +53,7 @@
 
     @if (Model.Listing.Rows.Count == 0)
     {
-        <partial name="_Empty" model="@(new EmptyStateModel("check-square", L[Model.Toolbar.Total == 0 ? "Ballots.Empty.Title" : "Ballots.NoMatch"].Value, L[Model.Toolbar.Total == 0 ? "Ballots.Empty.Text" : "Lists.ChangeTools"].Value, Model.Toolbar.Total == 0, $"/Polls/Share?id={Model.Id}", L["Share.Title"].Value, Model.Toolbar.UrlReset()))" />
+        <partial name="_Empty" model="@(new EmptyStateModel("check-square", L[Model.Toolbar.Total == 0 ? "Ballots.Empty.Title" : "Ballots.NoMatch"].Value, L[Model.Toolbar.Total == 0 ? "Ballots.Empty.Text" : "Lists.ChangeTools"].Value, Model.Toolbar.Total == 0, $"/Polls/Share?id={Model.Id}", L["Share.Title"].Value, Model.Toolbar.UrlReset(), ActionIcon: "share"))" />
     }
     else
     {

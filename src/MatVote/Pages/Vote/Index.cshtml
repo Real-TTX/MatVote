@@ -116,7 +116,7 @@
                         <div class="mat-card__body">
                             <h2 class="mv-question__title">@Ui.Icon("dice")<span>@q.Text</span></h2>
                             @if (!string.IsNullOrEmpty(q.Description)) { <p class="mv-question__desc">@q.Description</p> }
-                            <p class="mv-muted">@L["Vote.Draw.Options", q.DrawCount]</p>
+                            <p class="mat-muted">@L["Vote.Draw.Options", q.DrawCount]</p>
                             <ul class="mv-pool-list">
                                 @foreach (var o in vq.Options) { <li>@o.Text</li> }
                             </ul>
@@ -191,7 +191,7 @@
                                             var chosen = v.Value(of);
                                             <li>
                                                 <fieldset class="mat-field mat-fieldset mat-rating mv-rating" data-rating data-clearable data-show-value>
-                                                    <legend class="mat-legend">@o.Text@if (!string.IsNullOrEmpty(o.Note)) { <small class="mv-muted"> · @o.Note</small> }</legend>
+                                                    <legend class="mat-legend">@o.Text@if (!string.IsNullOrEmpty(o.Note)) { <small class="mat-muted"> · @o.Note</small> }</legend>
                                                     <input class="mat-rating__input" type="radio" id="@of-0" name="@of" value="0" checked="@(chosen.Length == 0 || chosen == "0")" /><label class="mat-rating__label" for="@of-0">@L["Vote.Rating.None"]</label>
                                                     @for (var s = 1; s <= q.RatingMax; s++)
                                                     {
@@ -228,11 +228,11 @@
 
                                 case QuestionKind.Draw when v.IsSecret:
                                     @* a secret ballot: everybody on the roll is in the pot, nothing to tick on the ballot *@
-                                    <p class="mv-muted">@L["Vote.Draw.Roll", q.DrawCount]</p>
+                                    <p class="mat-muted">@L["Vote.Draw.Roll", q.DrawCount]</p>
                                     break;
 
                                 case QuestionKind.Draw:
-                                    <p class="mv-muted">@L["Vote.Draw.Voters", q.DrawCount]</p>
+                                    <p class="mat-muted">@L["Vote.Draw.Voters", q.DrawCount]</p>
                                     <label class="mat-choice mv-join">
                                         <input type="checkbox" name="@field" value="1" checked="@v.Has(field, "1")" />
                                         <span class="mat-choice__text"><strong>@Ui.Icon("dice")@L["Vote.Draw.Join"]</strong><small>@L["Vote.Draw.Join.Hint"]</small></span>

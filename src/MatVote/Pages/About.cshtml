@@ -15,7 +15,7 @@
                 <p>@L["About.Tagline"]</p>
             </div>
         </div>
-        <dl class="mv-dl">
+        <dl class="mat-kv">
             <dt>@L["About.Version"]</dt><dd class="mat-mono">@AppInfo.Version</dd>
             <dt>@L["About.Channel"]</dt><dd>@L["About.Channel." + Model.Channel]</dd>
         </dl>
@@ -28,7 +28,7 @@
         <ul class="mv-kinds">
             @foreach (var kind in QuestionService.Kinds)
             {
-                <li>@Ui.Icon(QuestionService.Icon(kind))<span><strong>@L["Kind." + kind]</strong> <span class="mv-muted">@L["Kind." + kind + ".Hint"]</span></span></li>
+                <li>@Ui.Icon(QuestionService.Icon(kind))<span><strong>@L["Kind." + kind]</strong> <span class="mat-muted">@L["Kind." + kind + ".Hint"]</span></span></li>
             }
         </ul>
     </div>
@@ -37,6 +37,6 @@
 <div class="mat-card">
     <div class="mat-card__body">
         <p>@L["About.Family"]</p>
-        <p class="mv-muted">@L["About.Author"]</p>
+        <p class="mat-muted">@L["About.Author"]</p>
     </div>
 </div>

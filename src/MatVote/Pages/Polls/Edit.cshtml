@@ -3,7 +3,9 @@
 @{
     ViewData["Title"] = Model.IsNew ? L["Polls.New"].Value : Model.Head?.Title ?? Model.Title;
     ViewData["PageSub"] = Model.IsNew ? L["Polls.New.Sub"].Value : null;
-    ViewData["Crumbs"] = new List<(string, string?)> { (L["Polls.Title"].Value, "/Polls"), (Model.IsNew ? L["Common.New"].Value : Model.Head?.Title ?? Model.Title, null) };
+    ViewData["Crumbs"] = Model.Head is { } crumbHead
+        ? new List<(string, string?)> { (L["Polls.Title"].Value, "/Polls"), (crumbHead.Title, Ui.PollHome(crumbHead.Id, crumbHead.Status)), (L["Polls.Tab.General"].Value, null) }
+        : new List<(string, string?)> { (L["Polls.Title"].Value, "/Polls"), (L["Common.New"].Value, null) };
     ViewData["Width"] = "narrow";
     ViewData["ActivePoll"] = Model.Id;
     ViewData["NoNewButton"] = Model.IsNew;
@@ -12,7 +14,7 @@
 @section TopActions {
     @if (Model.Head is { } head)
     {
-        <a class="mat-btn mat-btn--secondary mat-btn--icon" href="/v/@head.Token" target="_blank" rel="noopener" aria-label="@L["Polls.OpenLink"]" data-tip="@L["Polls.OpenLink"]">@Ui.Icon("external")</a>
+        <partial name="_PollTopActions" model="head" />
     }
 }
 
@@ -71,7 +73,7 @@
             <mv-field name="Results" kind="radios" label="@L["Polls.Field.Results"]" value="@Model.Results" options="Model.ResultChoices" />
             <mv-field name="Names" kind="radios" label="@L["Polls.Field.Names"]" value="@Model.Names" options="Model.NameChoices" hint="@L["Polls.Field.Names.Hint"]" />
             <mv-field name="AllowChange" kind="switch" label="@L["Polls.Field.AllowChange"]" value="@Model.AllowChange.ToString()" hint="@L["Polls.Field.AllowChange.Hint"]" />
-            <div class="mv-two">
+            <div class="mat-form__grid">
                 <mv-field name="ClosesDate" kind="date" label="@L["Polls.Field.ClosesDate"]" value="@Model.ClosesDate" optional hint="@L["Polls.Field.ClosesDate.Hint"]" />
                 <mv-field name="ClosesTime" kind="time" label="@L["Polls.Field.ClosesTime"]" value="@Model.ClosesTime" optional />
             </div>

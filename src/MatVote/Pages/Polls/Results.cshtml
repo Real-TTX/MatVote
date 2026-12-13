@@ -2,20 +2,19 @@
 @model MatVote.Pages.Polls.ResultsModel
 @{
     ViewData["Title"] = Model.Head.Title;
-    ViewData["Crumbs"] = new List<(string, string?)> { (L["Polls.Title"].Value, "/Polls"), (Model.Head.Title, null) };
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Polls.Title"].Value, "/Polls"), (Model.Head.Title, Ui.PollHome(Model.Id, Model.Head.Status)), (L["Polls.Tab.Results"].Value, null) };
     ViewData["ActivePoll"] = Model.Id;
 }
 
 @section TopActions {
-    <a class="mat-btn mat-btn--secondary mat-btn--icon" href="/Polls/Present?id=@Model.Id" aria-label="@L["Present.Title"]" data-tip="@L["Present.Title"]">@Ui.Icon("tv")</a>
-    <a class="mat-btn mat-btn--secondary mat-btn--icon" href="/v/@Model.Head.Token" target="_blank" rel="noopener" aria-label="@L["Polls.OpenLink"]" data-tip="@L["Polls.OpenLink"]">@Ui.Icon("external")</a>
+    <partial name="_PollTopActions" model="Model.Head" />
 }
 
 <partial name="_PollHead" model='(Model.Head, "results")' />
 
 @if (Model.View.Results.Ballots == 0 && Model.View.Results.Questions.All(q => q.Question.Kind != QuestionKind.Draw || q.Question.DrawFromVoters))
 {
-    <partial name="_Empty" model="@(new EmptyStateModel("bar-chart", L["Results.Empty.Title"].Value, L[Model.Head.Status == PollStatus.Draft ? "Results.Empty.Draft" : "Results.Empty.Text"].Value, true, $"/Polls/Share?id={Model.Id}", L["Share.Title"].Value))" />
+    <partial name="_Empty" model="@(new EmptyStateModel("bar-chart", L["Results.Empty.Title"].Value, L[Model.Head.Status == PollStatus.Draft ? "Results.Empty.Draft" : "Results.Empty.Text"].Value, true, $"/Polls/Share?id={Model.Id}", L["Share.Title"].Value, ActionIcon: "share"))" />
 }
 
 <p class="mv-live" data-live-state hidden></p>

@@ -1,0 +1,7 @@
+@model PollHeader
+@* The icon buttons of the top bar on every tab of a poll: present (not for a draft) and open the link as a voter; both in a new tab. *@
+@if (Model.Status != PollStatus.Draft)
+{
+    <a class="mat-btn mat-btn--secondary mat-btn--icon" href="/Polls/Present?id=@Model.Id" target="_blank" rel="noopener" aria-label="@L["Present.Title"]" data-tip="@L["Present.Title"]">@Ui.Icon("tv")</a>
+}
+<a class="mat-btn mat-btn--secondary mat-btn--icon" href="/v/@Model.Token" target="_blank" rel="noopener" aria-label="@L["Polls.OpenLink"]" data-tip="@L["Polls.OpenLink"]">@Ui.Icon("external")</a>

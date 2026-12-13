@@ -6,19 +6,21 @@
 *@
 @{
     var h = Model.Head;
-    var (cls, text, icon) = Ui.Status(h.Status);
+    var (cls, text, _) = Ui.Status(h.Status);
+    var pill = cls + Ui.StatusBusy(h.Status);
+    var bar = h.Status == PollStatus.Draft ? "mv-statebar mv-surface mv-statebar--draft" : "mv-statebar mv-surface";
     var back = Context.Request.Path + Context.Request.QueryString;
 }
 <mv-tabs label="@L["Polls.One"]">
-    <mv-tab href="/Polls/Edit?id=@h.Id" active="@(Model.Tab == "general")">@Ui.Icon("settings")<span>@L["Polls.Tab.General"]</span></mv-tab>
-    <mv-tab href="/Polls/Questions?id=@h.Id" active="@(Model.Tab == "questions")">@Ui.Icon("list")<span>@L["Polls.Tab.Questions"]</span><span class="mv-tab-count">@h.Questions</span></mv-tab>
-    <mv-tab href="/Polls/Share?id=@h.Id" active="@(Model.Tab == "share")">@Ui.Icon("share")<span>@L["Polls.Tab.Share"]</span></mv-tab>
-    <mv-tab href="/Polls/Results?id=@h.Id" active="@(Model.Tab == "results")">@Ui.Icon("bar-chart")<span>@L["Polls.Tab.Results"]</span></mv-tab>
-    <mv-tab href="/Polls/Ballots?id=@h.Id" active="@(Model.Tab == "ballots")">@Ui.Icon("check-square")<span>@L["Polls.Tab.Ballots"]</span><span class="mv-tab-count">@h.Ballots</span></mv-tab>
+    <mv-tab href="/Polls/Edit?id=@h.Id" data-tip="@L["Polls.Tab.General"]" active="@(Model.Tab == "general")">@Ui.Icon("settings")<span>@L["Polls.Tab.General"]</span></mv-tab>
+    <mv-tab href="/Polls/Questions?id=@h.Id" data-tip="@L["Polls.Tab.Questions"]" active="@(Model.Tab == "questions")">@Ui.Icon("list")<span>@L["Polls.Tab.Questions"]</span><span class="mv-tab-count">@h.Questions</span></mv-tab>
+    <mv-tab href="/Polls/Share?id=@h.Id" data-tip="@L["Polls.Tab.Share"]" active="@(Model.Tab == "share")">@Ui.Icon("share")<span>@L["Polls.Tab.Share"]</span></mv-tab>
+    <mv-tab href="/Polls/Results?id=@h.Id" data-tip="@L["Polls.Tab.Results"]" active="@(Model.Tab == "results")">@Ui.Icon("bar-chart")<span>@L["Polls.Tab.Results"]</span></mv-tab>
+    <mv-tab href="/Polls/Ballots?id=@h.Id" data-tip="@L["Polls.Tab.Ballots"]" active="@(Model.Tab == "ballots")">@Ui.Icon("check-square")<span>@L["Polls.Tab.Ballots"]</span><span class="mv-tab-count">@h.Ballots</span></mv-tab>
 </mv-tabs>
 
-<div class="mv-statebar">
-    <span class="@cls">@Ui.Icon(icon)@text</span>
+<div class="@bar">
+    <span class="@pill">@text</span>
     <span class="mv-statebar__text">
         @if (h.Status == PollStatus.Draft)
         {
