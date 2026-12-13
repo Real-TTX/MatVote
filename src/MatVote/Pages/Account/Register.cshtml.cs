@@ -44,7 +44,7 @@ public sealed class RegisterModel(AccountService accounts, SessionService sessio
             return Page();
         }
 
-        var (user, error) = await accounts.RegisterAsync(Email, DisplayName, Password, TimeZone, language: Languages.Current);
+        var (user, error) = await accounts.RegisterAsync(Email, DisplayName, Password, TimeZone, language: Languages.Current, signsIn: true);
         if (user is null)
         {
             ModelState.AddModelError(error!.Field, error.Message);

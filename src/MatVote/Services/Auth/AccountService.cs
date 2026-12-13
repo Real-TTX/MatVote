@@ -45,8 +45,8 @@ public sealed class AccountService(AppDbContext db, PasswordService passwords)
         return s;
     }
 
-    /// <summary>Creates an account. The very first account is an administrator.</summary>
-    public async Task<(User? User, FieldError? Error)> RegisterAsync(string email, string displayName, string password, string? timeZone = null, UserRole? role = null, string? language = null)
+    /// <summary>Creates an account. The very first account is an administrator. <paramref name="signsIn"/>: the person registers themselves and is signed in at once (the last sign-in is now).</summary>
+    public async Task<(User? User, FieldError? Error)> RegisterAsync(string email, string displayName, string password, string? timeZone = null, UserRole? role = null, string? language = null, bool signsIn = false)
     {
         email = Normalize(email);
         if (!IsEmail(email))
@@ -73,6 +73,7 @@ public sealed class AccountService(AppDbContext db, PasswordService passwords)
             Role = role ?? (first ? UserRole.Admin : UserRole.User),
             TimeZone = Dates.IsZone(timeZone) ? timeZone! : "Europe/Berlin",
             Language = Languages.Normalize(language),
+            LastLoginDate = signsIn ? DateTime.UtcNow : null,
         };
         db.Users.Add(user);
         await db.SaveChangesAsync();

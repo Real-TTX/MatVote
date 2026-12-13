@@ -1,17 +1,22 @@
 @page "/Error"
 @model MatVote.Pages.ErrorModel
 @{
-    Layout = "_LayoutAuth";
-    ViewData["Title"] = L[$"Errors.{Model.Kind}.Title"].Value;
+    var v = Model.View;
+    Layout = v.Frame switch { ErrorFrame.Public => "_LayoutPublic", ErrorFrame.Shell => "_Layout", _ => "_LayoutAuth" };
+    ViewData["Title"] = L[v.TitleKey].Value;
+    ViewData["Width"] = "narrow";
+    ViewData["OwnHead"] = true;
+    ViewData["NoNewButton"] = true;
+
+    // on the link a voter can only ask for the current link: no button. Otherwise back to the polls (signed in) or to the start page.
+    IReadOnlyList<StateAction>? actions = v.Frame switch
+    {
+        ErrorFrame.Public => null,
+        ErrorFrame.Shell => [new StateAction(L["Errors.Polls"].Value, "/Polls", "ballot", true)],
+        _ => [new StateAction(L["Errors.Home"].Value, "/", "home", true)],
+    };
 }
 
-<div class="mat-auth__card">
-    <div class="mat-auth__brand">
-        @Ui.Logo("lg")
-        <h1>@L[$"Errors.{Model.Kind}.Title"]</h1>
-        <p class="mat-muted">@L[$"Errors.{Model.Kind}.Text"]</p>
-    </div>
-    <div class="mat-btn-row mat-btn-row--plain mv-center">
-        <a class="mat-btn mat-btn--primary" href="/">@Ui.Icon("home")<span>@L["Errors.Home"]</span></a>
-    </div>
+<div class="mv-error @(v.Frame == ErrorFrame.Auth ? "mv-error--auth" : "")">
+    <partial name="_StateCard" model="@(new StateCardModel(v.Icon, L[v.TitleKey].Value, L[v.TextKey].Value, v.Tone, Actions: actions))" />
 </div>

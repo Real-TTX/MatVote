@@ -3,7 +3,21 @@
 @{
     ViewData["Title"] = L["System.Title"].Value;
     ViewData["Crumbs"] = new List<(string, string?)> { (L["Admin.Title"].Value, null), (L["System.Title"].Value, null) };
+    var c = Model.Counts;
+    string N(int n) => n.ToString("N0", System.Globalization.CultureInfo.CurrentCulture);
 }
+
+@* the numbers of the installation across the page, the settings (left) and what is installed (right) under them *@
+<section class="mv-system-numbers" aria-labelledby="mv-system-numbers">
+    <h2 class="mat-sr-only" id="mv-system-numbers">@L["System.Numbers"]</h2>
+    <div class="mat-stats">
+        <div class="mat-stat">@Ui.Icon("users", "mat-stat__icon")<span class="mat-stat__label">@L["Users.Title"]</span><span class="mat-stat__value mv-count">@N(c.Users)</span></div>
+        <div class="mat-stat">@Ui.Icon("ballot", "mat-stat__icon")<span class="mat-stat__label">@L["Polls.Title"]</span><span class="mat-stat__value mv-count">@N(c.Polls)</span></div>
+        <div class="mat-stat mat-stat--accent">@Ui.Icon("play", "mat-stat__icon")<span class="mat-stat__label">@L["System.Stat.Open"]</span><span class="mat-stat__value mv-count">@N(c.OpenPolls)</span></div>
+        <div class="mat-stat">@Ui.Icon("check-square", "mat-stat__icon")<span class="mat-stat__label">@L["System.Stat.Ballots"]</span><span class="mat-stat__value mv-count">@N(c.Ballots)</span></div>
+        <div class="mat-stat">@Ui.Icon("calendar", "mat-stat__icon")<span class="mat-stat__label">@L["System.Stat.Week"]</span><span class="mat-stat__value mv-count">@N(c.BallotsLast7Days)</span></div>
+    </div>
+</section>
 
 <div class="mat-cols">
     <div class="mat-col-12 mat-col-lg-7 mv-stack">
@@ -21,17 +35,22 @@
     </div>
     <div class="mat-col-12 mat-col-lg-5">
         <div class="mat-card">
-            <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("info")@L["System.About"]</h2></div>
+            <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("server")@L["System.About"]</h2></div>
             <div class="mat-card__body">
                 <dl class="mat-kv">
                     <dt>@L["System.Version"]</dt><dd class="mat-mono">@AppInfo.Version</dd>
                     <dt>@L["System.Database"]</dt><dd class="mat-mono">@Model.Database</dd>
-                    <dt>@L["Users.Title"]</dt><dd>@Model.Counts.Users</dd>
-                    <dt>@L["Polls.Title"]</dt><dd>@Model.Counts.Polls</dd>
-                    <dt>@L["System.OpenPolls"]</dt><dd>@Model.Counts.OpenPolls</dd>
-                    <dt>@L["System.Ballots"]</dt><dd>@Model.Counts.Ballots</dd>
-                    <dt>@L["System.BallotsLast7Days"]</dt><dd>@Model.Counts.BallotsLast7Days</dd>
-                    <dt>@L["System.Mail"]</dt><dd>@(Model.MailText ?? L["System.Mail.Off"].Value)</dd>
+                    <dt>@L["System.Mail"]</dt>
+                    <dd>
+                        @if (Model.MailText is { } mail)
+                        {
+                            @mail
+                        }
+                        else
+                        {
+                            <span>@L["System.Mail.Off"] – <a href="/Admin/Connections">@L["System.Mail.Setup"]</a></span>
+                        }
+                    </dd>
                 </dl>
             </div>
         </div>

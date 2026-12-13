@@ -6,16 +6,31 @@
     ViewData["Width"] = "narrow";
 }
 
+@* one card, no head (the page title says it): three sections, each with its words on the left *@
 <form class="mat-form" method="post" novalidate>
     <partial name="_FormSummary" model="ViewData.ModelState" />
-    <div class="mat-card">
-        <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("user")@L["Settings.Profile"]</h2></div>
-        <div class="mat-card__body mat-form">
-            <mv-field name="DisplayName" label="@L["Account.Name"]" required value="@Model.DisplayName" maxlength="120" autocomplete="name" msg-required="@L["Account.Name.Required"]" />
-            <mv-field name="EmailShown" kind="email" label="@L["Account.Email"]" value="@Model.Email" disabled hint="@L["Settings.Email.Hint"]" />
-            <mv-field name="Language" kind="radios" label="@L["Common.Language"]" value="@Model.Language" options="Model.LanguageChoices" />
-            <mv-field name="TimeZone" kind="picker" label="@L["Settings.TimeZone"]" value="@Model.TimeZone" options="Model.Zones" picker="search" hint="@L["Settings.TimeZone.Hint"]" />
-            <mv-field name="Scheme" kind="radios" label="@L["Settings.Scheme"]" value="@Model.Scheme" options="Model.Schemes" />
+    <div class="mat-card mv-sections">
+        <div class="mat-card__body">
+            <section class="mat-form__section">
+                <div class="mat-form__section-head"><h2>@L["Account.Section.Person"]</h2><p>@L["Account.Section.Person.Text"]</p></div>
+                <div class="mat-form__grid">
+                    <mv-field name="DisplayName" label="@L["Account.Name"]" required value="@Model.DisplayName" maxlength="120" autocomplete="name" msg-required="@L["Account.Name.Required"]" />
+                    <mv-field name="EmailShown" kind="email" label="@L["Account.Email"]" value="@Model.Email" disabled hint="@L["Settings.Email.Hint"]" />
+                </div>
+            </section>
+            <section class="mat-form__section">
+                <div class="mat-form__section-head"><h2>@L["Account.Section.Language"]</h2><p>@L["Account.Section.Language.Text"]</p></div>
+                <div class="mat-form">
+                    <mv-field name="Language" kind="radios" label="@L["Common.Language"]" value="@Model.Language" options="Model.LanguageChoices" />
+                    <mv-field name="TimeZone" kind="picker" label="@L["Settings.TimeZone"]" value="@Model.TimeZone" options="Model.Zones" picker="search" hint="@L["Settings.TimeZone.Hint"]" />
+                </div>
+            </section>
+            <section class="mat-form__section">
+                <div class="mat-form__section-head"><h2>@L["Account.Section.Look"]</h2><p>@L["Account.Section.Look.Text"]</p></div>
+                <div class="mat-form">
+                    <mv-field name="Scheme" kind="radios" label="@L["Settings.Scheme"]" value="@Model.Scheme" options="Model.Schemes" />
+                </div>
+            </section>
         </div>
     </div>
     <mv-buttons save="@L["Common.Save"]" back="/Polls" />
