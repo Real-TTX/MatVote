@@ -46,6 +46,36 @@ public sealed record ResultsView(PollResults Results, bool Owner, string Zone, s
     public static IReadOnlyList<int> Places(IReadOnlyList<ResultRow> rows)
         => rows.Select(r => 1 + rows.Count(o => o.Score > r.Score + 1e-9)).ToList();
 
+    /// <summary>The row leads, but shares the first place with another and no lot has decided yet: nobody has won.</summary>
+    public static bool Tied(QuestionResult q, ResultRow row) => row.Leading && q.HasTie && q.TieBreak is null;
+
+    /// <summary>The row won its question: it leads alone, or the lot decided the tie for it.</summary>
+    public static bool Won(QuestionResult q, ResultRow row)
+        => q.HasTie ? q.TieBreak is { } tieBreak && tieBreak.Winners.Contains(row.Label) : row.Leading;
+
+    /// <summary>
+    /// Which cards take a whole row where two fit side by side: a question with many written answers, and a card that would otherwise stand alone in its row
+    /// (the next one is a whole row, or it is the last).
+    /// </summary>
+    public static IReadOnlyList<bool> Wide(IReadOnlyList<QuestionResult> questions)
+    {
+        bool Long(QuestionResult q) => q.Question.Kind == QuestionKind.Text && q.Texts.Count > 3;
+        var wide = new bool[questions.Count];
+        for (var i = 0; i < questions.Count; i++)
+        {
+            if (Long(questions[i]) || i + 1 == questions.Count || Long(questions[i + 1]))
+            {
+                wide[i] = true;
+            }
+            else
+            {
+                i++; // the pair: this one and the next side by side
+            }
+        }
+
+        return wide;
+    }
+
     /// <summary>
     /// One line of "At a glance": the outcome of a question in words (the leader, a tie, the drawn names, the number of text answers) and the value of the leader
     /// (its share, its points, its stars, its average place); <c>Value</c> is null where there is none.

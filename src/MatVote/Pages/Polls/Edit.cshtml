@@ -3,7 +3,7 @@
 @*
     Two pages in one:
     - the creation (narrow): what it is about (title → description → a folded header image), the first question (kind tiles → own wording → draw source →
-      options → the one setting of the kind), the settings folded behind one line, "start right away" above the buttons;
+      options → the one setting of the kind), the settings folded into a card whose line says what is set, "start right away" above the buttons;
     - the tab General of a poll (the width of the tabs, the form in .mv-form-col): what it is about (with the header image), who votes, results and end.
 *@
 @{
@@ -41,7 +41,7 @@
         <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("ballot")@L["Polls.Section.General"]</h2></div>
         <div class="mat-card__body mat-form">
             <mv-field name="Title" label="@L["Polls.Field.Title"]" required value="@Model.Title" maxlength="200" autofocus="@Model.IsNew" placeholder="@L["Polls.Field.Title.Placeholder"]" msg-required="@L["Polls.Title.Required"]" />
-            <mv-field name="Description" kind="textarea" label="@L["Polls.Field.Description"]" value="@Model.Description" maxlength="2000" rows="2" optional hint="@L["Polls.Field.Description.Hint"]" />
+            <mv-field name="Description" kind="textarea" label="@L["Polls.Field.Description"]" value="@Model.Description" maxlength="2000" rows="2" optional />
             @if (Model.IsNew)
             {
                 <details class="mat-collapse" open="@(imageError is not null)">
@@ -91,32 +91,30 @@
                     <mv-field name="Kind" kind="choices" compact="true" label="@L["Questions.Field.Kind"]" value="@Model.Kind" options="Model.KindChoices" />
                     <partial name="_KindHints" />
                 </div>
-                <mv-field name="QuestionText" label="@L["Polls.Field.QuestionText"]" value="@Model.QuestionText" maxlength="300" optional hint="@L["Polls.Field.QuestionText.Hint"]" />
+                <mv-field name="QuestionText" label="@L["Polls.Field.QuestionText"]" value="@Model.QuestionText" maxlength="300" optional placeholder="@L["Polls.Field.QuestionText.Placeholder"]" />
                 <mv-field name="DrawFromVoters" kind="radios" label="@L["Questions.Field.DrawSource"]" value="@(Model.DrawFromVoters ? "true" : "false")" options="Model.DrawSources" show-if="Kind" show-value="Draw" />
                 <div data-show-if="Kind" data-show-value="@EditModel.OptionKinds">
                     <div class="mat-form" data-show-if="DrawFromVoters" data-show-value="false">
                         <partial name="_OptionsEditor" model="@(new OptionsEditorModel(Model.Rows, optionsError, Model.OptionsText, null, nameof(EditModel.OptionsText)))" />
                     </div>
                 </div>
-                <mv-field name="PointsBudget" kind="stepper" short="true" unit="@L["Questions.Unit.Points"]" label="@L["Questions.Field.Budget"]" value="@Model.PointsBudget" min="1" max="1000" hint="@L["Questions.Field.Budget.Hint"]" show-if="Kind" show-value="Points" />
+                <mv-field name="PointsBudget" kind="stepper" short="true" unit="@L["Questions.Unit.Points"]" label="@L["Questions.Field.Budget"]" value="@Model.PointsBudget" min="1" max="1000" show-if="Kind" show-value="Points" />
                 <mv-field name="AllowAbstain" kind="check" label="@L["Questions.Field.Abstain"]" value="@Model.AllowAbstain.ToString()" show-if="Kind" show-value="YesNo" />
-                <p class="mat-hint">@L["Polls.Field.MoreLater"]</p>
             </div>
         </div>
 
-        <div class="mat-card">
-            <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("sliders")@L["Polls.Section.Settings"]</h2></div>
-            <div class="mat-card__body mat-form">
-                <p class="mat-hint mv-settings-summary">@L["Polls.Settings.Summary", Model.SettingsSummary]</p>
-                <details class="mat-collapse" open="@Model.SettingsOpen">
-                    <summary>@Ui.Icon("sliders")<span>@L["Polls.Settings.Customize"]</span>@Ui.Icon("chevron-down", "mat-accordion__chev")</summary>
-                    <div class="mat-accordion__body mat-form">
-                        <partial name="_PollSettings" model='(Model, "who")' />
-                        <partial name="_PollSettings" model='(Model, "results")' />
-                    </div>
-                </details>
+        @* the settings folded into one card: its line says what is set *@
+        <details class="mat-card mat-collapse mv-settings" open="@Model.SettingsOpen">
+            <summary>
+                @Ui.Icon("sliders")
+                <span class="mv-settings__text"><span class="mat-card__title">@L["Polls.Section.Settings"]</span><small>@Model.SettingsSummary</small></span>
+                @Ui.Icon("chevron-down", "mat-accordion__chev")
+            </summary>
+            <div class="mat-accordion__body mat-form">
+                <partial name="_PollSettings" model='(Model, "who")' />
+                <partial name="_PollSettings" model='(Model, "results")' />
             </div>
-        </div>
+        </details>
 
         <mv-field name="OpenNow" kind="check" label="@L["Polls.Field.OpenNow"]" value="@Model.OpenNow.ToString()" hint="@L["Polls.Field.OpenNow.Hint"]" />
     }

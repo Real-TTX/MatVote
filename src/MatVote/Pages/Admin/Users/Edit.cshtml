@@ -2,7 +2,7 @@
 @model MatVote.Pages.Admin.Users.EditModel
 @{
     ViewData["Title"] = Model.IsNew ? L["Users.New"].Value : Model.DisplayName;
-    ViewData["Crumbs"] = new List<(string, string?)> { (L["Admin.Title"].Value, null), (L["Users.Title"].Value, "/Admin/Users"), (Model.IsNew ? L["Common.New"].Value : Model.DisplayName, null) };
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Admin.Title"].Value, "/Admin/Users"), (L["Users.Title"].Value, "/Admin/Users"), (Model.IsNew ? L["Common.New"].Value : Model.DisplayName, null) };
     ViewData["Width"] = "narrow";
 }
 

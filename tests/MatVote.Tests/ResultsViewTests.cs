@@ -41,6 +41,36 @@ public sealed class ResultsViewTests
     }
 
     [Fact]
+    public void Nobody_has_won_a_tie_until_the_lot_decides_it()
+    {
+        var rows = new[] { Row(1, "19. Juni", 3, 3, 50, true), Row(2, "26. Juni", 3, 3, 50, true), Row(3, "3. Juli", 2, 2, 33.3, false) };
+        var open = Result(QuestionKind.MultipleChoice, rows, tied: [1, 2]);
+        Assert.Equal([true, true, false], rows.Select(r => ResultsView.Tied(open, r)));
+        Assert.DoesNotContain(rows, r => ResultsView.Won(open, r));
+
+        var decided = Result(QuestionKind.MultipleChoice, rows, tied: [1, 2], draws: [new DrawView(9, Drawn, 2, true, ["26. Juni"])]);
+        Assert.DoesNotContain(rows, r => ResultsView.Tied(decided, r));
+        Assert.Equal([false, true, false], rows.Select(r => ResultsView.Won(decided, r)));
+
+        var clear = Result(QuestionKind.SingleChoice, [Row(1, "Kletterwald", 3, 3, 50, true), Row(2, "Kanu", 1, 1, 16.7, false)]);
+        Assert.Equal([true, false], clear.Rows.Select(r => ResultsView.Won(clear, r)));
+    }
+
+    [Fact]
+    public void Cards_stand_in_pairs_and_one_left_alone_takes_the_row()
+    {
+        var bars = Result(QuestionKind.SingleChoice, []);
+        var few = Result(QuestionKind.Text, []) with { Texts = [new("a", Drawn)] };
+        var many = few with { Texts = [new("a", Drawn), new("b", Drawn), new("c", Drawn), new("d", Drawn)] };
+
+        Assert.Equal([], ResultsView.Wide([]));
+        Assert.Equal([true], ResultsView.Wide([bars]));
+        Assert.Equal([false, false], ResultsView.Wide([bars, few]));
+        Assert.Equal([false, false, true], ResultsView.Wide([bars, bars, bars]));
+        Assert.Equal([true, true, false, false], ResultsView.Wide([bars, many, bars, bars]));
+    }
+
+    [Fact]
     public void At_a_glance_of_yes_no_points_stars_ranking_texts_and_draws()
     {
         Assert.Equal(("Ja", "66,7 %"), Languages.In("de", () =>

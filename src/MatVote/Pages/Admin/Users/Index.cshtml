@@ -2,7 +2,7 @@
 @model MatVote.Pages.Admin.Users.IndexModel
 @{
     ViewData["Title"] = L["Users.Title"].Value;
-    ViewData["Crumbs"] = new List<(string, string?)> { (L["Admin.Title"].Value, null), (L["Users.Title"].Value, null) };
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Admin.Title"].Value, "/Admin/Users"), (L["Users.Title"].Value, null) };
 }
 
 <div class="mat-list">

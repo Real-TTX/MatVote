@@ -6,11 +6,10 @@
     ViewData["Width"] = "narrow";
 }
 
-@* each card: the title with its one sentence under it, the details in the body *@
+@* each card: the title with its one sentence under it, the action in the body *@
 <div class="mat-card mv-data">
     <div class="mat-card__head"><div><h2 class="mat-card__title">@L["Data.Export"]</h2><p class="mat-card__sub">@L["Data.Export.Sub"]</p></div></div>
     <div class="mat-card__body">
-        <p>@L["Data.Export.Text"]</p>
         <div class="mat-btn-row mat-btn-row--plain">
             <a class="mat-btn mat-btn--secondary" href="/Account/Data?handler=Export" download>@Ui.Icon("download")<span>@L["Data.Export.Button"]</span></a>
         </div>
@@ -23,7 +22,6 @@
     <div class="mat-card mv-data">
         <div class="mat-card__head"><div><h2 class="mat-card__title">@L["Data.Delete"]</h2><p class="mat-card__sub">@L["Data.Delete.Sub"]</p></div></div>
         <div class="mat-card__body mat-form">
-            <p>@L["Data.Delete.Text"]</p>
             <mv-field name="Password" kind="password" label="@L["Data.Delete.Password"]" required autocomplete="current-password" msg-required="@L["Password.Current.Required"]" />
         </div>
     </div>

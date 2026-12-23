@@ -8,12 +8,8 @@
     "de": "Exportieren"
   },
   "Data.Export.Sub": {
-    "en": "A JSON file with everything MatVote keeps about you.",
-    "de": "Eine JSON-Datei mit allem, was MatVote über dich speichert."
-  },
-  "Data.Export.Text": {
-    "en": "Your account and settings, the polls you own with their questions, options, number of ballots and draws, and your sign-ins – without passwords, tokens or links. The answers of the voters are anonymous and not part of it: export them from the results of a poll as CSV.",
-    "de": "Dein Konto und deine Einstellungen, deine Abstimmungen mit Fragen, Optionen, der Zahl der Stimmen und den Ziehungen, dazu deine Anmeldungen – ohne Passwörter, Tokens oder Links. Die Antworten der Abstimmenden sind anonym und nicht dabei: Du exportierst sie in den Ergebnissen einer Abstimmung als CSV."
+    "en": "Your account, polls and draws as a JSON file; without the answers of the voters.",
+    "de": "Dein Konto, deine Abstimmungen und Ziehungen als JSON-Datei; ohne die Antworten der Abstimmenden."
   },
   "Data.Export.Button": {
     "en": "Download (JSON)",
@@ -24,12 +20,8 @@
     "de": "Konto löschen"
   },
   "Data.Delete.Sub": {
-    "en": "For good, with all your polls.",
-    "de": "Endgültig, mit allen deinen Abstimmungen."
-  },
-  "Data.Delete.Text": {
-    "en": "Your account goes, and with it every poll you own: its questions, ballots and draws. Their links stop working. This cannot be undone – download your data first if you want to keep it.",
-    "de": "Dein Konto wird gelöscht und mit ihm jede deiner Abstimmungen: ihre Fragen, Stimmen und Ziehungen. Ihre Links funktionieren dann nicht mehr. Das lässt sich nicht rückgängig machen – lade deine Daten vorher herunter, wenn du sie behalten willst."
+    "en": "With all your polls, votes and draws. This cannot be undone.",
+    "de": "Mit allen Abstimmungen, Stimmen und Ziehungen. Das lässt sich nicht rückgängig machen."
   },
   "Data.Delete.Password": {
     "en": "Your password",

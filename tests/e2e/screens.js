@@ -195,6 +195,13 @@ async function unfold(page, selector) {
   await page.$eval(selector, (el) => { for (let d = el.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true; });
 }
 
+/** The Friday after today as yyyy-MM-dd (the end of a poll must lie in the future). */
+function nextFriday() {
+  const d = new Date();
+  d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7 || 7));
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
 const idOf = (url) => Number(new URL(url).searchParams.get('id'));
 
 /**
@@ -369,8 +376,8 @@ const TEAM_BALLOTS = [
     null, false],
 ];
 
-const FILM = ['Oppenheimer', 'Das Leben der Anderen', 'Everything Everywhere All at Once', 'Die fabelhafte Welt der Amélie', 'Dune: Part Two'];
-const FILM_BALLOTS = [['Dune: Part Two'], ['Das Leben der Anderen'], ['Dune: Part Two'], ['Oppenheimer'], ['Everything Everywhere All at Once'], ['Dune: Part Two']];
+const FILM = ['Der letzte Leuchtturm', 'Ein Sommer in Lindau', 'Drei Tage Montag', 'Madame Klee zieht um', 'Sterne über Orbit 9'];
+const FILM_BALLOTS = [['Sterne über Orbit 9'], ['Ein Sommer in Lindau'], ['Sterne über Orbit 9'], ['Der letzte Leuchtturm'], ['Drei Tage Montag'], ['Sterne über Orbit 9']];
 const BOARD_BALLOTS = [
   [['Dr. Sabine Krüger'], 'yes', ['Paul Schneider', 'Fatma Aydın', 'Nils Brandt']],
   [['Thomas Wagner'], 'yes', ['Paul Schneider', 'Clara Vogel']],
@@ -497,13 +504,13 @@ const SUMMER_BALLOTS = [
     polls.film = await createPoll(page, {
       title: 'Filmabend Freitag',
       description: 'Wir treffen uns um 20 Uhr bei Lena. Die Vorauswahl steht – welcher Film soll es werden?',
-      names: 'Optional', results: 'Always', closesDate: '2026-12-18', closesTime: '18:00',
+      names: 'Optional', results: 'Always', closesDate: nextFriday(), closesTime: '18:00',
       first: { kind: 'SingleChoice', text: 'Welchen Film schauen wir?', options: FILM },
     });
     const [q1] = await questionIds(page, polls.film.id);
     await saveQuestion(page, polls.film.id, q1, {
-      options: [['Oppenheimer', '2023 · Drama · 3 Std.'], ['Das Leben der Anderen', '2006 · Drama · 2 Std. 17 Min.'], ['Everything Everywhere All at Once', '2022 · Sci-Fi-Komödie · 2 Std. 19 Min.'],
-        ['Die fabelhafte Welt der Amélie', '2001 · Komödie · 2 Std. 2 Min.'], ['Dune: Part Two', '2024 · Science-Fiction · 2 Std. 46 Min.']],
+      options: [['Der letzte Leuchtturm', '2023 · Drama · 3 Std.'], ['Ein Sommer in Lindau', '2006 · Drama · 2 Std. 17 Min.'], ['Drei Tage Montag', '2022 · Sci-Fi-Komödie · 2 Std. 19 Min.'],
+        ['Madame Klee zieht um', '2001 · Komödie · 2 Std. 2 Min.'], ['Sterne über Orbit 9', '2024 · Science-Fiction · 2 Std. 46 Min.']],
     });
     await saveQuestion(page, polls.film.id, null, {
       kind: 'Draw', text: 'Wer bringt das Popcorn mit?', drawCount: 1, options: ['Lena', 'Kai', 'Miriam', 'Ole', 'Paula'],

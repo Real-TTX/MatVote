@@ -27,7 +27,7 @@
 
     @if (Model.View is null)
     {
-        <partial name="_StateCard" model="@(new StateCardModel("eye-off", L["Vote.ResultsHidden.Title"].Value, L["Vote.ResultsHidden"].Value, "muted",
+        <partial name="_StateCard" model="@(new StateCardModel("eye-off", L["Vote.ResultsHidden.Title"].Value, L[Model.HiddenKey].Value, "muted",
             Actions: [Model.InviteToVote ? new StateAction(L["Vote.VoteNow"].Value, $"/v/{token}", "check", true) : new StateAction(L["Vote.ToBallot"].Value, $"/v/{token}", "back", false)]))" />
     }
     else

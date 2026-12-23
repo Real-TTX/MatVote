@@ -1,56 +1,72 @@
 @page "/"
 @model MatVote.Pages.IndexModel
+@*
+    The start page: what MatVote is and the way in (left), what a result looks like (right, drawn with the bars of the real results), four short facts under them.
+*@
 @{
     Layout = "_LayoutAuth";
     ViewData["Title"] = Ui.AppName;
     ViewData["Index"] = true;
     ViewData["AuthClass"] = "mv-landing";
+    // the invented result of the picture: option, share in percent, votes
+    (string Label, int Percent, int Votes)[] demo = [(L["Landing.Demo.A"].Value, 58, 14), (L["Landing.Demo.B"].Value, 25, 6), (L["Landing.Demo.C"].Value, 17, 4)];
 }
 
-<section class="mv-hero">
-    @* the brand line: the word mark (tile + name), the light or the dark one *@
-    <p class="mv-hero__brand">
-        <img class="mv-brandmark mv-brandmark--light" src="~/img/logo/matvote-logo.svg" alt="@Ui.AppName" width="182" height="48" />
-        <img class="mv-brandmark mv-brandmark--dark" src="~/img/logo/matvote-logo-dark.svg" alt="@Ui.AppName" width="182" height="48" />
-    </p>
-    <h1>@L["Landing.Headline"]</h1>
-    <p class="mv-hero__lead">@L["Landing.Lead"]</p>
-    <div class="mat-btn-row mat-btn-row--plain mv-hero__actions">
-        @if (Model.RegistrationOpen)
-        {
-            <a class="mat-btn mat-btn--primary mat-btn--lg" href="/Account/Register">@Ui.Icon("rocket")<span>@L["Landing.Register"]</span></a>
-        }
-        <a class="mat-btn @(Model.RegistrationOpen ? "mat-btn--secondary" : "mat-btn--primary") mat-btn--lg" href="/Account/Login">@Ui.Icon("login")<span>@L["Account.Login.Title"]</span></a>
-    </div>
-</section>
+<div class="mv-start">
+    <section class="mv-hero">
+        <div class="mv-hero__text">
+            @* the brand line: the word mark (tile + name), the light or the dark one *@
+            <p class="mv-hero__brand">
+                <img class="mv-brandmark mv-brandmark--light" src="~/img/logo/matvote-logo.svg" alt="@Ui.AppName" width="182" height="48" />
+                <img class="mv-brandmark mv-brandmark--dark" src="~/img/logo/matvote-logo-dark.svg" alt="@Ui.AppName" width="182" height="48" />
+            </p>
+            <h1>@L["Landing.Headline"]</h1>
+            <p class="mv-hero__lead">@L["Landing.Lead"]</p>
+            <div class="mat-btn-row mat-btn-row--plain mv-hero__actions">
+                @if (Model.RegistrationOpen)
+                {
+                    <a class="mat-btn mat-btn--primary mat-btn--lg" href="/Account/Register">@Ui.Icon("rocket")<span>@L["Landing.Register"]</span></a>
+                }
+                <a class="mat-btn @(Model.RegistrationOpen ? "mat-btn--secondary" : "mat-btn--primary") mat-btn--lg" href="/Account/Login">@Ui.Icon("login")<span>@L["Account.Login.Title"]</span></a>
+            </div>
+        </div>
 
-<section class="mv-features" aria-label="@L["Landing.Features"]">
-    <div class="mat-card mv-feature">
-        <span class="mv-icon-tile mv-icon-tile--md">@Ui.Icon("ballot")</span>
-        <div>
-            <h2>@L["Landing.Kinds.Title"]</h2>
-            <p>@L["Landing.Kinds.Text"]</p>
+        @* a picture, not content: one sentence for a screen reader, the drawing itself is hidden from it *@
+        <div class="mv-demo" role="img" aria-label="@L["Landing.Demo.Aria"]">
+            <div class="mat-card mv-demo__card" aria-hidden="true">
+                <div class="mv-demo__head">
+                    <span class="mv-demo__question">@L["Landing.Demo.Question"]</span>
+                    <span class="mv-live mv-demo__live">@L["Results.Live"]</span>
+                </div>
+                <div class="mv-bars">
+                    @foreach (var (label, percent, votes) in demo)
+                    {
+                        var first = percent == demo[0].Percent;
+                        <div class="mv-bar @(first ? "is-winner" : "")">
+                            <div class="mv-bar__head">
+                                <span class="mv-bar__label">@if (first) { @Ui.Icon("trophy", "mv-bar__trophy") }<span>@label</span></span>
+                                <span class="mv-bar__value"><span class="mv-bar__pct">@percent&nbsp;%</span><span class="mv-bar__sub">@Ui.Count(votes, "Results.Votes")</span></span>
+                            </div>
+                            <div class="mat-meter"><div class="mat-meter__fill" data-value="@percent"></div></div>
+                        </div>
+                    }
+                </div>
+            </div>
+            <div class="mv-surface mv-demo__note mv-demo__note--link" aria-hidden="true"><span class="mv-icon-tile">@Ui.Icon("link")</span><span><small>@L["Landing.Demo.Link"]</small><strong>@L["Landing.Demo.NoAccount"]</strong></span></div>
+            <div class="mv-surface mv-demo__note mv-demo__note--draw" aria-hidden="true"><span class="mv-icon-tile">@Ui.Icon("dice")</span><span><small>@L["Draw.Winners"]</small><strong>Mia</strong></span></div>
         </div>
-    </div>
-    <div class="mat-card mv-feature">
-        <span class="mv-icon-tile mv-icon-tile--md">@Ui.Icon("eye-off")</span>
-        <div>
-            <h2>@L["Landing.Anonymous.Title"]</h2>
-            <p>@L["Landing.Anonymous.Text"]</p>
-        </div>
-    </div>
-    <div class="mat-card mv-feature">
-        <span class="mv-icon-tile mv-icon-tile--md">@Ui.Icon("bar-chart")</span>
-        <div>
-            <h2>@L["Landing.Live.Title"]</h2>
-            <p>@L["Landing.Live.Text"]</p>
-        </div>
-    </div>
-    <div class="mat-card mv-feature">
-        <span class="mv-icon-tile mv-icon-tile--md">@Ui.Icon("dice")</span>
-        <div>
-            <h2>@L["Landing.Draw.Title"]</h2>
-            <p>@L["Landing.Draw.Text"]</p>
-        </div>
-    </div>
-</section>
+    </section>
+
+    <section class="mv-features" aria-label="@L["Landing.Features"]">
+        @foreach (var (icon, key) in new[] { ("ballot", "Kinds"), ("eye-off", "Anonymous"), ("bar-chart", "Live"), ("dice", "Draw") })
+        {
+            <div class="mv-surface mv-feature">
+                <span class="mv-icon-tile mv-icon-tile--md">@Ui.Icon(icon)</span>
+                <div>
+                    <h2>@L["Landing." + key + ".Title"]</h2>
+                    <p>@L["Landing." + key + ".Text"]</p>
+                </div>
+            </div>
+        }
+    </section>
+</div>

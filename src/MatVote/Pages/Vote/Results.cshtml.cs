@@ -30,6 +30,9 @@ public sealed class ResultsModel(AppDbContext db) : PageModel
     /// <summary>"Vote now" is offered: the poll is open and this browser has not voted.</summary>
     public bool InviteToVote => Status == PollStatus.Open && !HasVoted;
 
+    /// <summary>Why nothing is shown, as the key of its text: not started yet, or the setting of the poll (vote first, after the end, only the organiser).</summary>
+    public string HiddenKey { get; private set; } = string.Empty;
+
     public async Task<IActionResult> OnGetAsync()
     {
         var results = await VisibleAsync();
@@ -42,6 +45,7 @@ public sealed class ResultsModel(AppDbContext db) : PageModel
         HeaderImageUrl = PollImageService.Url(results.Value.Poll);
         Description = results.Value.Poll.Description;
         Status = results.Value.Status;
+        HiddenKey = Status == PollStatus.Draft ? "Vote.NotStarted" : "Vote.ResultsHidden." + results.Value.Poll.Results;
         HasVoted = results.Value.Mine is not null;
         View = results.Value.Results is { } r ? new ResultsView(r, Owner: false, "Europe/Berlin", $"/v/{Token:D}/results?handler=Fragment", Mine: results.Value.Mine) : null;
         return Page();

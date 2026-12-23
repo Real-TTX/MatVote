@@ -48,6 +48,9 @@
 .mv-field--short .mat-stepper, .mv-field--short .mat-input { max-width: 12rem; }
 .mv-field--short .mat-stepper > .mat-input { max-width: none; }   /* the stepper itself is short; its own input fills it */
 
+/* under a hint the empty line for an error is not kept: a field with a hint is then as tall as one without */
+.mat-field > .mat-hint + .mat-error:empty { min-height: 0; margin-top: calc(var(--mat-space-1) * -1); }
+
 .mv-danger { color: var(--mat-danger-text); }
 .mv-sep { margin-left: var(--mat-space-3); }
 .mv-name { display: inline-flex; align-items: center; gap: var(--mat-space-2); font-weight: 560; }
@@ -129,21 +132,47 @@ body.mv-public-body { min-height: 100vh; min-height: 100dvh; display: flex; flex
 .mat-nav__item:has(.mv-status-icon) > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ==== 7. Start page (owner: P2) ====================================================================================== */
-.mv-hero, .mv-features { width: min(960px, 100%); margin-inline: auto; }
-.mv-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--mat-space-3); padding: var(--mat-space-8) var(--mat-space-4) var(--mat-space-5); }
-.mv-hero__brand { margin: 0 0 var(--mat-space-2); }
+/* the words on the left, the picture of a result on the right, four facts under both; one column up to 900 px */
+.mv-start { width: min(1120px, 100%); display: grid; gap: var(--mat-space-8); padding-block: var(--mat-space-5); }
+.mv-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; gap: var(--mat-space-6) clamp(var(--mat-space-6), 6vw, 5rem); }
+.mv-hero__text { display: grid; gap: var(--mat-space-4); justify-items: start; }
+.mv-hero__brand { margin: 0 0 var(--mat-space-4); }
 .mv-hero__brand .mv-brandmark { height: 48px; }
-.mv-hero h1 { margin: 0; max-width: 22ch; font-size: clamp(1.75rem, 4.5vw, 2.75rem); line-height: var(--mat-lh-tight); text-wrap: balance; }
-.mv-hero__lead { max-width: 52ch; margin: 0; color: var(--mat-text-muted); font-size: var(--mat-fs-lg); }
-.mv-hero__actions { justify-content: center; margin-top: var(--mat-space-2); }
-.mv-features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--mat-space-4); max-width: 760px; padding: 0 var(--mat-space-4) var(--mat-space-6); }
-.mv-feature { display: grid; grid-template-columns: auto 1fr; gap: var(--mat-space-3); align-items: start; padding: var(--mat-space-5); }
-.mv-feature h2 { margin: 0 0 var(--mat-space-1); font-size: var(--mat-fs-lg); font-weight: 650; }
-.mv-feature p { margin: 0; max-width: 40ch; color: var(--mat-text-muted); }
+.mv-hero h1 { margin: 0; max-width: 14ch; font-size: clamp(2rem, 4.6vw, 3.5rem); line-height: 1.08; letter-spacing: -.02em; text-wrap: balance; }
+.mv-hero__lead { max-width: 44ch; margin: 0; text-wrap: balance; color: var(--mat-text-muted); font-size: var(--mat-fs-lg); }
+.mv-hero__actions { margin-top: var(--mat-space-2); }
+/* the picture: the card of a result with two notes on its corners (the link, a draw) */
+.mv-demo { position: relative; padding: var(--mat-space-8) var(--mat-space-5) var(--mat-space-8) 0; }
+.mv-demo__card { padding: var(--mat-space-5) var(--mat-space-5) var(--mat-space-8); box-shadow: var(--mat-shadow-3); }
+.mv-demo__head { display: flex; align-items: center; justify-content: space-between; gap: var(--mat-space-3); margin-bottom: var(--mat-space-4); }
+.mv-demo__question { font-size: var(--mat-fs-lg); font-weight: 650; }
+.mv-demo__note { position: absolute; display: flex; align-items: center; gap: var(--mat-space-3); padding: var(--mat-space-2) var(--mat-space-4) var(--mat-space-2) var(--mat-space-2); box-shadow: var(--mat-shadow-2); }
+.mv-demo__note > span:last-child { display: grid; line-height: 1.25; }
+.mv-demo__note small { color: var(--mat-text-muted); font-size: var(--mat-fs-xs); }
+.mv-demo__note strong { font-size: var(--mat-fs-sm); }
+.mv-demo__note--link { top: 0; right: 0; }
+.mv-demo__note--draw { bottom: 0; left: calc(var(--mat-space-5) * -1); }
+/* the facts: one row of four, two by two on a tablet, a list on a phone */
+.mv-features { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--mat-space-4); }
+.mv-feature { display: grid; gap: var(--mat-space-3); align-content: start; padding: var(--mat-space-4); }
+.mv-feature h2 { margin: 0 0 2px; font-size: var(--mat-fs-md); font-weight: 650; }
+.mv-feature p { margin: 0; color: var(--mat-text-muted); font-size: var(--mat-fs-sm); text-wrap: pretty; }
+@media (max-width: 899px) {
+  .mv-hero { grid-template-columns: minmax(0, 1fr); }
+  .mv-hero__text { justify-items: center; text-align: center; }
+  .mv-hero h1 { max-width: 16ch; }
+  .mv-hero__actions { justify-content: center; }
+  .mv-demo { width: min(30rem, 100%); margin-inline: auto; padding-inline: 0; }
+  .mv-demo__note--link { right: var(--mat-space-3); }
+  .mv-demo__note--draw { left: var(--mat-space-3); }
+  .mv-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mv-feature { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+}
 @media (max-width: 599px) {
-  .mv-features { grid-template-columns: minmax(0, 1fr); }
-  .mv-hero { padding-top: var(--mat-space-6); }
-  .mv-hero__actions .mat-btn { width: min(20rem, 100%); justify-content: center; }
+  .mv-start { gap: var(--mat-space-6); padding-top: 0; }
+  .mv-features { grid-template-columns: minmax(0, 1fr); gap: var(--mat-space-3); }
+  .mv-hero__actions { width: min(20rem, 100%); }
+  .mv-hero__actions .mat-btn { flex: 1 1 100%; justify-content: center; }
 }
 
 /* ==== 8. Polls list + overview (owner: P2) =========================================================================== */
@@ -200,8 +229,12 @@ body.mv-public-body { min-height: 100vh; min-height: 100dvh; display: flex; flex
 .mv-names .mat-hint { display: flex; align-items: flex-start; gap: var(--mat-space-2); margin: var(--mat-space-2) 0 0; }
 .mv-names .mat-hint > .mat-icon { flex: none; margin-top: 2px; }
 
-/* the settings of the creation: one line of what is set, the fields folded under it */
-.mv-settings-summary { margin: 0; }
+/* the settings of the creation: the whole card folds; its line says what is set */
+.mv-settings > summary { width: 100%; padding: var(--mat-space-4) var(--mat-space-5); color: inherit; }
+.mv-settings > summary > .mat-icon:first-child { flex: none; color: var(--mat-accent-text); }
+.mv-settings__text { display: grid; gap: 2px; min-width: 0; }
+.mv-settings__text small { color: var(--mat-text-muted); font-size: var(--mat-fs-sm); font-weight: 400; }
+.mv-settings > .mat-accordion__body { padding: var(--mat-space-2) var(--mat-space-5) var(--mat-space-5); }
 
 /* the options editor (_OptionsEditor): numbered rows, option and note side by side on a wide screen */
 .mv-options { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--mat-space-2); }
@@ -234,18 +267,24 @@ body.mv-public-body { min-height: 100vh; min-height: 100dvh; display: flex; flex
 
 /* ==== 10. Questions list (owner: P3) ================================================================================= */
 .mv-kind-icon { flex: none; color: var(--mat-accent-text); }
-/* the edit button of a row: on a phone the whole card opens the question */
+/* the edit button of a row (questions, polls): on a phone the whole card opens it */
 @media (max-width: 720px) {
   .mv-row-edit { display: none; }
   .mat-table .mv-name > .mv-kind-icon { margin-right: var(--mat-space-2); vertical-align: -2px; }
 }
 
 /* ==== 11. Results + draw (owner: P4) ================================================================================= */
-.mv-results { display: grid; gap: var(--mat-space-4); margin-bottom: var(--mat-space-5); }
-.mv-stat-text { font-size: var(--mat-fs-md); }
+.mv-results { container: mv-results / inline-size; display: grid; gap: var(--mat-space-4); margin-bottom: var(--mat-space-5); }
+/* the cards of the questions: two side by side where both have room (never on the projector); .mv-result--wide takes the row */
+.mv-result-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mat-space-4); }
+@container mv-results (min-width: 820px) {
+  .mv-results:not(.mv-results--large) > .mv-result-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mv-result--wide { grid-column: 1 / -1; }
+}
 /* the live line: a small row at the right; its dot pulses while the results are live (not when final, offline or with reduced motion) */
 .mv-live { margin: 0; justify-self: end; color: var(--mat-text-muted); font-size: var(--mat-fs-sm); display: inline-flex; align-items: center; gap: var(--mat-space-2); }
 .mv-live[hidden] { display: none; }
+.mv-live--stat { justify-self: start; font-size: var(--mat-fs-xs); }
 .mv-live::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--mat-success); animation: mat-pulse 1.6s ease-in-out infinite; }
 .mv-live.is-offline::before { background: var(--mat-warning); animation: none; }
 .mv-live.is-final::before { background: var(--mat-text-faint); animation: none; }
@@ -261,10 +300,10 @@ body.mv-public-body { min-height: 100vh; min-height: 100dvh; display: flex; flex
   display: inline-grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 50%;
   background: var(--mat-accent-soft); color: var(--mat-accent-text); font-size: var(--mat-fs-sm); font-weight: 650; font-variant-numeric: tabular-nums;
 }
-.mv-result__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--mat-space-2); }
-.mv-result__title { display: flex; align-items: center; gap: var(--mat-space-3); min-width: 0; }
-.mv-result__title > span:last-child { min-width: 0; overflow-wrap: anywhere; }
-.mv-result__count { color: var(--mat-text-muted); font-size: var(--mat-fs-sm); font-variant-numeric: tabular-nums; }
+.mv-result__head { display: flex; align-items: center; gap: var(--mat-space-3); }
+.mv-result__title { display: grid; gap: 1px; min-width: 0; }
+.mv-result__title .mat-card__title { overflow-wrap: anywhere; }
+.mv-result__count { color: var(--mat-text-muted); font-size: var(--mat-fs-xs); font-variant-numeric: tabular-nums; }
 
 /* at a glance: one row per question, the outcome bold, the value at the end */
 .mv-summary-card { overflow: hidden; overflow: clip; }
@@ -276,10 +315,23 @@ body.mv-public-body { min-height: 100vh; min-height: 100dvh; display: flex; flex
 .mv-summary__outcome.is-muted { color: var(--mat-text-muted); font-weight: 500; }
 .mv-summary__outcome.is-tie { color: var(--mat-warning-text); }
 .mv-summary__trophy { flex: none; width: 16px; height: 16px; color: var(--mat-accent-text); }
+/* two columns where there is room: the line between the rows of the toolkit stays, the last row has none */
+@container mv-results (min-width: 820px) {
+  .mv-results:not(.mv-results--large) .mv-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mv-results:not(.mv-results--large) .mv-summary > .mat-item:nth-child(odd) { border-right: 1px solid var(--mat-border); }
+}
 .mv-summary__value { flex: none; margin-left: auto; padding-left: var(--mat-space-3); font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-/* the bars: the label left, the value right (the share large, the count under it) */
-.mv-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--mat-space-4); }
+/* the bars: the label left, the value right (the share large, the count under it). The winner stands on a tinted panel with larger type;
+   every row has the same inset, so all bars start and end on the same lines */
+.mv-bars { --mv-bar-inset: var(--mat-space-3); list-style: none; margin: 0 calc(var(--mv-bar-inset) * -1); padding: 0; display: grid; gap: var(--mat-space-2); }
+.mv-bar { padding: var(--mat-space-1) var(--mv-bar-inset); }
+.mv-bar.is-winner { padding-block: var(--mat-space-3); border-radius: var(--mat-radius); background: var(--mat-accent-soft); }
+.mv-bar.is-winner:not(:last-child) { margin-bottom: var(--mat-space-1); }
+.mv-bar.is-winner .mv-bar__label { font-size: var(--mat-fs-lg); font-weight: 700; }
+.mv-bar.is-winner .mv-bar__label small, .mv-bar.is-winner .mv-bar__sub { color: var(--mat-text); }
+.mv-bar.is-winner .mv-bar__pct { font-size: var(--mat-fs-xl); color: var(--mat-accent-text); }
+.mv-bar.is-winner .mat-meter { background: color-mix(in srgb, var(--mat-accent) 18%, var(--mat-surface)); }
 .mv-bars .mat-meter { height: 10px; }
 .mv-bar__head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: var(--mat-space-1) var(--mat-space-3); margin-bottom: var(--mat-space-1); }
 .mv-bar__label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--mat-space-2); min-width: 0; font-weight: 560; overflow-wrap: anywhere; }
@@ -288,12 +340,10 @@ body.mv-public-body { min-height: 100vh; min-height: 100dvh; display: flex; flex
 .mv-bar__pct { display: inline-flex; align-items: center; gap: var(--mat-space-2); font-size: var(--mat-fs-md); font-weight: 650; color: var(--mat-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mv-bar__pct--none { font-size: var(--mat-fs-sm); font-weight: 400; color: var(--mat-text-muted); }
 .mv-bar__sub { display: block; text-align: right; font-size: var(--mat-fs-sm); color: var(--mat-text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.mv-bar__trophy { align-self: center; flex: none; color: var(--mat-accent-text); width: 16px; height: 16px; }
-.mv-bar:not(.is-leading) .mat-meter__fill { background: color-mix(in srgb, var(--mat-accent) 45%, var(--mat-surface-3)); }
-:root[data-theme="dark"] .mv-bar:not(.is-leading) .mat-meter__fill { background: color-mix(in srgb, var(--mat-accent) 62%, var(--mat-surface-3)); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]):not([data-theme="dark"]) .mv-bar:not(.is-leading) .mat-meter__fill { background: color-mix(in srgb, var(--mat-accent) 62%, var(--mat-surface-3)); } }
-/* the tie decided by lot: the trophy of the winner gets a ring */
-.mv-bar.is-decided .mv-bar__trophy { box-shadow: 0 0 0 3px var(--mat-accent-soft); border-radius: 50%; background: var(--mat-accent-soft); }
+.mv-bar__trophy { align-self: center; flex: none; color: var(--mat-accent-text); width: 20px; height: 20px; }
+.mv-bar:not(.is-winner, .is-tied) .mat-meter__fill { background: color-mix(in srgb, var(--mat-accent) 45%, var(--mat-surface-3)); }
+:root[data-theme="dark"] .mv-bar:not(.is-winner, .is-tied) .mat-meter__fill { background: color-mix(in srgb, var(--mat-accent) 62%, var(--mat-surface-3)); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]):not([data-theme="dark"]) .mv-bar:not(.is-winner, .is-tied) .mat-meter__fill { background: color-mix(in srgb, var(--mat-accent) 62%, var(--mat-surface-3)); } }
 /* a ranking: the place before the label (the first in the accent) */
 .mv-bars--ranked .mv-bar__head { grid-template-columns: 1.75rem minmax(0, 1fr) auto; }
 .mv-bars--ranked .mat-meter { margin-left: calc(1.75rem + var(--mat-space-3)); }
@@ -307,16 +357,26 @@ body.mv-public-body { min-height: 100vh; min-height: 100dvh; display: flex; flex
 .mv-legend__dot { width: 12px; height: 12px; border-radius: 3px; background: var(--mat-text-faint); }
 .mv-legend__item--yes .mv-legend__dot { background: var(--mat-success); }
 .mv-legend__item--no .mv-legend__dot { background: var(--mat-danger); }
-.mv-verdict { margin: var(--mat-space-3) 0 0; font-weight: 600; }
+/* yes or no in one line above the bar: the word large, its share at the end */
+.mv-outcome { display: flex; align-items: center; gap: var(--mat-space-2); margin: 0 0 var(--mat-space-3); padding: var(--mat-space-3); border-radius: var(--mat-radius); font-size: var(--mat-fs-lg); background: var(--mat-surface-2); }
+.mv-outcome .mat-icon { flex: none; width: 20px; height: 20px; }
+.mv-outcome__value { margin-left: auto; font-size: var(--mat-fs-xl); font-weight: 650; font-variant-numeric: tabular-nums; }
+.mv-outcome--yes { background: var(--mat-success-bg); color: var(--mat-success-text); }
+.mv-outcome--no { background: var(--mat-danger-bg); color: var(--mat-danger-text); }
+.mv-outcome--tie { font-size: var(--mat-fs-md); }
 
 /* text answers: quotes with a soft line on the left, two columns on a wide screen; the rest folded */
 .mv-texts { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--mat-space-3); }
 .mv-texts li { border-left: 3px solid var(--mat-accent-soft-strong, var(--mat-accent-soft)); padding: var(--mat-space-1) var(--mat-space-4); }
 .mv-texts p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .mv-texts-more .mv-texts { margin-top: var(--mat-space-3); }
-@media (min-width: 900px) { .mv-texts { grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr)); } }
+@container mv-results (min-width: 820px) { .mv-result--wide .mv-texts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* a tie: the words and the button of the lot on one line where they fit */
 .mv-tie { margin-top: var(--mat-space-4); }
 .mv-tie p { margin: 0; }
+.mv-tie .mat-alert__body { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mat-space-2) var(--mat-space-4); }
+.mv-tie__text { flex: 1 1 12rem; min-width: 0; }
+.mv-tie .mat-alert__actions { margin: 0; }
 
 /* a draw: the winners large and numbered (one trophy for the first), the pot and earlier draws folded side by side (the keyframe mv-land is a pattern, section 2) */
 .mv-draw { display: grid; gap: var(--mat-space-2); }
@@ -568,6 +628,9 @@ body:has(.mv-present) .mv-public-foot { display: none; }
 .mv-data .mat-card__title { margin: 0; }
 .mv-data .mat-card__sub { margin: var(--mat-space-1) 0 0; }
 .mv-data .mat-card__body > p { margin: 0 0 var(--mat-space-4); max-width: 70ch; }
+/* the connections (MatPlatform draws them): a card per group */
+.mv-connections { display: grid; gap: var(--mat-space-4); }
+.mv-connections > .mat-section { margin: 0; padding: var(--mat-space-5); background: var(--mat-surface); border-radius: var(--mat-radius-lg); box-shadow: var(--mat-shadow-1); }
 /* users: an active account has no status (only the exceptions show); on a phone card its empty line goes */
 @media (max-width: 720px) { .mat-table td.mv-cell-none { display: none; } }
 /* About */

@@ -63,7 +63,7 @@ public sealed class InstanceService(AppDbContext db, AccountService accounts, Ma
     public string DatabaseName()
     {
         var cs = new Npgsql.NpgsqlConnectionStringBuilder(db.Database.GetConnectionString());
-        return $"PostgreSQL {cs.Host}:{cs.Port}/{cs.Database}";
+        return $"PostgreSQL · {cs.Database}";
     }
 
     /// <summary>Whether sign-up is open and the public address in force: <c>MAT_PUBLIC_URL</c>, else the stored one; null = the address of the request.</summary>

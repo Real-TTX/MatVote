@@ -109,7 +109,7 @@
                                 <form method="post" asp-page-handler="Duplicate" asp-route-id="@p.Id">
                                     <button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" aria-label="@L["Polls.DuplicateNamed", p.Title]" data-tip="@L["Polls.Duplicate"]">@Ui.Icon("copy")</button>
                                 </form>
-                                <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="/Polls/Edit?id=@p.Id" aria-label="@L["Common.EditNamed", p.Title]" data-tip="@L["Common.Edit"]">@Ui.Icon("edit")</a>
+                                <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm mv-row-edit" href="/Polls/Edit?id=@p.Id" aria-label="@L["Common.EditNamed", p.Title]" data-tip="@L["Common.Edit"]">@Ui.Icon("edit")</a>
                             </div>
                         </td>
                     </tr>

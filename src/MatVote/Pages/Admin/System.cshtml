@@ -2,7 +2,7 @@
 @model MatVote.Pages.Admin.SystemModel
 @{
     ViewData["Title"] = L["System.Title"].Value;
-    ViewData["Crumbs"] = new List<(string, string?)> { (L["Admin.Title"].Value, null), (L["System.Title"].Value, null) };
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Admin.Title"].Value, "/Admin/Users"), (L["System.Title"].Value, null) };
     var c = Model.Counts;
     string N(int n) => n.ToString("N0", System.Globalization.CultureInfo.CurrentCulture);
 }

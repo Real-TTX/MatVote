@@ -15,9 +15,9 @@
 
   "Settings.Title": { "en": "Settings", "de": "Einstellungen" },
   "Settings.Profile": { "en": "Profile", "de": "Profil" },
-  "Settings.Email.Hint": { "en": "The address you sign in with; an administrator can change it.", "de": "Die Adresse zum Anmelden; ein Administrator kann sie ändern." },
+  "Settings.Email.Hint": { "en": "An administrator can change it.", "de": "Ein Administrator kann sie ändern." },
   "Settings.TimeZone": { "en": "Time zone", "de": "Zeitzone" },
-  "Settings.TimeZone.Hint": { "en": "Dates and times are shown in this zone.", "de": "Datum und Uhrzeit werden in dieser Zone angezeigt." },
+  "Settings.TimeZone.Hint": { "en": "For all dates and times.", "de": "Für alle Daten und Uhrzeiten." },
   "Settings.TimeZone.Invalid": { "en": "Please choose a time zone from the list.", "de": "Bitte eine Zeitzone aus der Liste wählen." },
   "Settings.Scheme": { "en": "Colour scheme", "de": "Farbschema" },
   "Settings.Scheme.Standard": { "en": "Standard", "de": "Standard" },
