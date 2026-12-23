@@ -34,7 +34,7 @@
             }
         </ul>
     }
-    else if (Model.Large || Model.Empty)
+    else if (Model.Large || (Model.Empty && r.Status != PollStatus.Draft))
     {
         <p class="mv-live @(final ? "is-final" : "")" data-live-state hidden="@(!final)">@(final ? L["Js.Live.Final"].Value : string.Empty)</p>
     }
