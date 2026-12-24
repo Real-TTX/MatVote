@@ -13,7 +13,7 @@ Part of the Mat family on **MatPlatform 2.4** (platform contract 2, the Mat app 
 the variables; *Administration → Connections* (`<mat-connections />`) shows them. It **contributes** the launcher MatVote (New poll, Open polls, All polls) and two admin widgets
 (Polls, Active users) to a shell. MatVote works without any of the variables.
 
-Stack: ASP.NET Core on **.NET 10**, C#, **Razor Pages**, EF Core + **PostgreSQL**, the **MatUi** toolkit of the sister project MatDesign (`wwwroot/matui`, 0.13.0, copied: never edit by hand),
+Stack: ASP.NET Core on **.NET 10**, C#, **Razor Pages**, EF Core + **PostgreSQL**, the **MatUi** toolkit of the sister project MatDesign (`wwwroot/matui`, 0.20.0, copied: never edit by hand),
 QRCoder, plain JavaScript, no build step. Docker-first. Web port **7083** (pgAdmin 7090, local Postgres 7091; 7084–7089 belong to MatGit/MatContactHub). UI languages: English and German
 (catalog in `Resources/Texts/*.json`). Accent: magenta `#c2189b` (white text 5.4:1; links in dark mode `#f57ad6`). The look is `airy` (`data-look` on `<html>` in every layout, MatDesign rule COLOR-12).
 
@@ -67,7 +67,8 @@ src/MatVote
   Pages/Shared/              _Layout (shell), _LayoutPublic (link and presentation, no menu; MatVote only at the foot, the offline badge in the corner), _LayoutAuth, _Prefs (language + theme side by side, at the foot of both), _Menu, _PollHead (tabs + state bar),
                              _PollTopActions (present + open the link, top bar of every tab), _Results (THE results partial, live), _Toolbar, _Pager, _Empty, _StateCard (a state instead of content: icon tile, title, text, actions), _OptionsEditor (THE option rows + paste box: creation and question editor), _KindHints (the sentence of the chosen kind under the compact tiles, pure CSS)
   wwwroot/css/app.css        the accent + the mv- patterns, in 16 banner sections with an owner each (1 tokens, 2 patterns: icon tile/line, surface, eyebrow, facts, state card, form column, date/count, 3 canvas, 4 shell, 5 poll head ...)
-  Pages/ResultsView.cs       the model of _Results (owner or not, the fragment address of the live update, the draw to reveal, the projector (Large); Final, Empty; "At a glance" (Summary), ranking places, the line under a draw; VoterChoice = what this voter chose, for "Your choice")
+  Pages/Index                the start page: words left, a drawn result right (.mv-demo, built from the bars of the real results; one sentence for screen readers), four facts
+  Pages/ResultsView.cs       the model of _Results (Won/Tied = who stands on the winner's panel, an open tie has none; Wide = which cards take the whole row of the two-column grid; owner or not, the fragment address of the live update, the draw to reveal, the projector (Large); Final, Empty; "At a glance" (Summary), ranking places, the line under a draw; VoterChoice = what this voter chose, for "Your choice")
   Resources/Texts/           the text catalog (en + de): Polls (+ Kind), Questions, Vote, Results (+ Draw, Present, Ballots, Csv), Share (+ Invite), About, Js (for scripts) ...
   wwwroot/js/poll-edit.js    option rows (add, move, remove, renumber), leaving the draw resets its source to "from a list", Web Share button
   wwwroot/js/vote.js         the ballot: draft on the device (mv.draft.<token>), offline queue (mv.pending.<token>), progress of the bar, points left (pill + meter), limit of a multiple choice ("2 of 3 chosen"), first error focused, local closing time
@@ -90,6 +91,8 @@ A name is only what a voter types (poll setting `Names`, or to join a draw among
 only by its token and only as a voter; the results of the link follow `PollAccess.ResultsVisible`. Every answer is checked against its question in `BallotService` (option of this question,
 limits, budget, a full ranking). The CSP forbids inline script and style (bars are toolkit meters with `data-value`; scripts set styles through the CSSOM). CSV cells that a spreadsheet
 would read as a formula get an apostrophe. Draws use `RandomNumberGenerator`.
+
+**Texts**: one short sentence that says what to do, or none; no menu paths, no names of variables, no second sentence that explains the first (both languages).
 
 **UI (MatDesign rules)**: CRUD = list page (toolbar above, table, pager under it, actions left below) + separate edit page (Save, Back, space, Delete); a poll has five **tabs**
 (General, Questions, Link, Results, Ballots) that are pages of their own, with the state bar under them (on a phone the inactive tabs show icon + count only); crumbs Polls / title (`Ui.PollHome`) / tab. A state pill is a dot + word (no icon), it pulses only in the state bar. The top-bar "+" only on the list of polls (`MenuService.ShowsNewButton`) and only up to 900 px; a poll title links to `Ui.PollHome` everywhere (list, menu, crumbs). Dates and counts use `.mv-date`/`.mv-count`, not mono. Icons via `Ui.Icon` (toolkit sprite + `wwwroot/img/app-icons.svg`; a missing name

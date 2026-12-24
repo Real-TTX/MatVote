@@ -234,6 +234,7 @@ body.mv-public-body { min-height: 100vh; min-height: 100dvh; display: flex; flex
 .mv-settings > summary > .mat-icon:first-child { flex: none; color: var(--mat-accent-text); }
 .mv-settings__text { display: grid; gap: 2px; min-width: 0; }
 .mv-settings__text small { color: var(--mat-text-muted); font-size: var(--mat-fs-sm); font-weight: 400; }
+.mv-settings__text small::first-letter { text-transform: uppercase; }
 .mv-settings > .mat-accordion__body { padding: var(--mat-space-2) var(--mat-space-5) var(--mat-space-5); }
 
 /* the options editor (_OptionsEditor): numbered rows, option and note side by side on a wide screen */

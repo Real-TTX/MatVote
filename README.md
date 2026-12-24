@@ -34,7 +34,7 @@ Wie die Oberfläche im Dezember 2026 überarbeitet wurde (vorher/nachher): [docs
 - **Verteilen**: kopieren, Teilen-Menü des Geräts, QR-Code (SVG zum Anzeigen, PNG zum Herunterladen), **Einladung per E-Mail** über MatSMTP (die Adressen werden nirgends gespeichert)
 
 **Ergebnisse**
-- **Live**: Balken, Anteile, Gewinner und Ja/Nein-Verteilung aktualisieren sich von selbst, ohne Neuladen
+- **Live**: Balken, Anteile und Ja/Nein-Verteilung aktualisieren sich von selbst, der **Gewinner** jeder Frage ist hervorgehoben
 - **Präsentationsmodus** für Beamer und großen Bildschirm: QR-Code und Ergebnisse nebeneinander, Vollbild
 - **Stimmen**-Liste (wer, wann), einzelne Stimmen herausnehmen, alles als **CSV** exportieren, alle Stimmen zurücksetzen
 
@@ -45,6 +45,8 @@ Wie die Oberfläche im Dezember 2026 überarbeitet wurde (vorher/nachher): [docs
 - **Deine Daten (DSGVO)**: alles als JSON herunterladen und das Konto endgültig löschen. Das erste Konto ist der Administrator
 
 ## Screenshots
+
+![Die Startseite mit einem Beispiel-Ergebnis](docs/images/landing.png)
 
 | Neue Abstimmung | Link, QR-Code, Einladung |
 |---|---|

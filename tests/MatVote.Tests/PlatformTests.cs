@@ -189,7 +189,7 @@ public sealed partial class PlatformAppTests
         await app.AddUserAsync("admin@example.com", UserRole.Admin);
         using var admin = await app.SignInAsync("admin@example.com");
         var html = await admin.GetStringAsync("/Admin/System");
-        Assert.Contains("Set by the variable MAT_PUBLIC_URL", html, StringComparison.Ordinal);
+        Assert.Contains("Set by the installation", html, StringComparison.Ordinal);
         Assert.Contains("value=\"https://vote.example.com\"", html, StringComparison.Ordinal);
         var saved = await admin.PostAsync("/Admin/System", new FormUrlEncodedContent(new Dictionary<string, string>
         {
