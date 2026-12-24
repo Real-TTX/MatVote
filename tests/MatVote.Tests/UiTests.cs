@@ -54,6 +54,9 @@ public sealed class UiTests
             Languages.In("de", () => Pages.Polls.EditModel.Summary("AfterVote", "Anonymous", true, "", "")));
         Assert.Equal("results only for you · secret ballot · vote cannot be changed · ends Fri 18 Dec 18:00",
             Languages.In("en", () => Pages.Polls.EditModel.Summary("OwnerOnly", "Secret", false, "2026-12-18", "18:00")));
+        // the words the script writes the line with (poll-edit.js) are the same ones
+        var words = Languages.In("en", Pages.Polls.EditModel.SettingsWords);
+        Assert.All(new[] { "results only for you", "secret ballot", "vote cannot be changed", "ends {0}", "Fri", "Dec" }, w => Assert.Contains(w, words, StringComparison.Ordinal));
         // nonsense from the form falls back to the defaults
         Assert.StartsWith("results after voting · anonymous", Languages.In("en", () => Pages.Polls.EditModel.Summary("99", "x", true, "", "")));
     }

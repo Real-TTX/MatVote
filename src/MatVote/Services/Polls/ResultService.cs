@@ -14,8 +14,11 @@ public sealed record ResultRow(long? OptionId, string Label, string? Note, int V
 
 public sealed record TextAnswer(string Text, DateTime Date);
 
-/// <summary>A draw as it is shown: when, how many were in the pot, who was drawn (in order).</summary>
-public sealed record DrawView(long Id, DateTime Date, int PoolSize, bool IsTieBreak, IReadOnlyList<string> Winners);
+/// <summary>
+/// A draw as it is shown: when, how many were in the pot, who was drawn (in order; <c>OptionIds</c> are the options behind the names, where there are any).
+/// <c>Among</c>: the options a tie-break was drawn from, counted again from the ballots of that moment; <c>null</c> when that cannot be told any more.
+/// </summary>
+public sealed record DrawView(long Id, DateTime Date, int PoolSize, bool IsTieBreak, IReadOnlyList<string> Winners, IReadOnlyList<long>? OptionIds = null, IReadOnlyList<long>? Among = null);
 
 /// <summary>The result of one question.</summary>
 public sealed record QuestionResult(
@@ -31,8 +34,17 @@ public sealed record QuestionResult(
     /// <summary>Two or more options share the first place (and a draw can decide it).</summary>
     public bool HasTie => Tied.Count >= 2;
 
-    /// <summary>The tie of the first place was decided by a draw already (the newest draw of the question).</summary>
-    public DrawView? TieBreak => Draws.FirstOrDefault(d => d.IsTieBreak);
+    /// <summary>
+    /// The lot that decided the tie of the first place: the newest one, and only while it was drawn between the options that tie now.
+    /// After more votes another tie is open again until a new lot decides it.
+    /// </summary>
+    public DrawView? TieBreak => Draws.FirstOrDefault(d => d.IsTieBreak) is { } lot && Decides(lot) ? lot : null;
+
+    /// <summary>This option won the tie by lot.</summary>
+    public bool WonByLot(long? optionId) => optionId is { } id && TieBreak?.OptionIds?.Contains(id) == true;
+
+    private bool Decides(DrawView lot)
+        => HasTie && lot.PoolSize == Tied.Count && lot.OptionIds is { Count: > 0 } winners && winners.All(Tied.Contains) && (lot.Among is null || lot.Among.ToHashSet().SetEquals(Tied));
 }
 
 /// <summary>The results of a poll. <c>Revision</c> changes with every ballot and every change: a page that shows an older one asks again.</summary>
@@ -81,7 +93,7 @@ public static class ResultService
     private static async Task<PollResults> ComputeAsync(AppDbContext db, Poll poll, CancellationToken ct)
     {
         var ballots = await db.Ballots.AsNoTracking().Where(b => b.PollId == poll.Id)
-            .Select(b => new { b.Id, b.VoterName, b.UpdateDate }).ToListAsync(ct);
+            .Select(b => new { b.Id, b.VoterName, b.CreateDate, b.UpdateDate }).ToListAsync(ct);
         var names = ballots.ToDictionary(b => b.Id, b => b.VoterName);
         var answers = await db.Answers.AsNoTracking()
             .Where(a => a.Ballot!.PollId == poll.Id && a.Ballot.UpdateState != SoftEntity.Deleted)
@@ -89,8 +101,14 @@ public static class ResultService
             .ToListAsync(ct);
         var draws = await db.Draws.AsNoTracking().Where(d => d.Question!.PollId == poll.Id)
             .OrderByDescending(d => d.CreateDate).ThenByDescending(d => d.Id)
-            .Select(d => new { d.QuestionId, View = new DrawView(d.Id, d.CreateDate, d.PoolSize, d.IsTieBreak, d.Winners.OrderBy(w => w.Position).Select(w => w.Label).ToList()) })
+            .Select(d => new { d.QuestionId, View = new DrawView(d.Id, d.CreateDate, d.PoolSize, d.IsTieBreak, d.Winners.OrderBy(w => w.Position).Select(w => w.Label).ToList(),
+                d.Winners.Where(w => w.OptionId != null).OrderBy(w => w.Position).Select(w => w.OptionId!.Value).ToList(), null) })
             .ToListAsync(ct);
+
+        // the ballots that were taken out matter only for one question: could one of them have counted when a tie was decided?
+        var gone = draws.Exists(d => d.View.IsTieBreak)
+            ? await db.Ballots.IgnoreQueryFilters().AsNoTracking().Where(b => b.PollId == poll.Id && b.UpdateState == SoftEntity.Deleted).Select(b => new { b.CreateDate, b.UpdateDate }).ToListAsync(ct)
+            : [];
 
         // a secret ballot draws among the voters from its roll (the ballots have no names)
         IReadOnlyList<string>? roll = poll.Names == VoterNames.Secret ? await RollAsync(db, poll.Id, ct) : null;
@@ -99,7 +117,16 @@ public static class ResultService
         {
             var rows = byQuestion[q.Id].Where(a => names.ContainsKey(a.BallotId)).ToList();
             var questionDraws = draws.Where(d => d.QuestionId == q.Id).Select(d => d.View).ToList();
-            return Count(q, rows, questionDraws, names, roll);
+            var result = Count(q, rows, questionDraws, names, roll);
+            if (result.TieBreak is not { } lot || ballots.Any(b => b.CreateDate <= lot.Date && b.UpdateDate > lot.Date) || gone.Exists(b => b.CreateDate <= lot.Date && b.UpdateDate > lot.Date))
+            {
+                return result; // no lot, or a ballot from before it was changed or taken out since: what stood then cannot be counted again
+            }
+
+            // the options that tied when the lot was drawn: the same count with the ballots of that moment
+            var before = ballots.Where(b => b.CreateDate <= lot.Date).Select(b => b.Id).ToHashSet();
+            var among = Count(q, rows.Where(r => before.Contains(r.BallotId)).ToList(), [], names, roll).Tied;
+            return result with { Draws = questionDraws.Select(d => d.Id == lot.Id ? d with { Among = among } : d).ToList() };
         }).ToList();
 
         return new PollResults(poll, PollAccess.StatusOf(poll, DateTime.UtcNow), ballots.Count, ballots.Count == 0 ? null : ballots.Max(b => b.UpdateDate), results, poll.Revision);

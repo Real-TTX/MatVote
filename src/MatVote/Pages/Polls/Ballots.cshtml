@@ -89,7 +89,7 @@
                             <div class="mat-table__actions">
                                 <form method="post" asp-page-handler="Delete" asp-route-id="@Model.Id" asp-route-ballot="@b.Id" class="mv-sep">
                                     <button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm mv-danger" aria-label="@L["Ballots.Delete"]" data-tip="@L["Ballots.Delete"]"
-                                            data-confirm="@L["Ballots.Delete.Confirm"]" data-confirm-ok="@L["Ballots.Delete"]">@Ui.Icon("trash")</button>
+                                            data-confirm="@L["Ballots.Delete.Confirm"]" data-confirm-ok="@L["Ballots.Delete"]" data-confirm-danger>@Ui.Icon("trash")</button>
                                 </form>
                             </div>
                         </td>

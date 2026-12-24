@@ -35,7 +35,7 @@ public sealed class ResultsViewTests
         Assert.Equal("Gleichstand: 19. Juni, 26. Juni", open.Outcome);
         Assert.True(open.Tie);
 
-        var decided = Languages.In("de", () => ResultsView.Summary(Result(QuestionKind.MultipleChoice, rows, tied: [1, 2], draws: [new DrawView(9, Drawn, 2, true, ["26. Juni"])])));
+        var decided = Languages.In("de", () => ResultsView.Summary(Result(QuestionKind.MultipleChoice, rows, tied: [1, 2], draws: [new DrawView(9, Drawn, 2, true, ["26. Juni"], [2])])));
         Assert.Equal("26. Juni", decided.Outcome);
         Assert.False(decided.Tie);
     }
@@ -48,9 +48,19 @@ public sealed class ResultsViewTests
         Assert.Equal([true, true, false], rows.Select(r => ResultsView.Tied(open, r)));
         Assert.DoesNotContain(rows, r => ResultsView.Won(open, r));
 
-        var decided = Result(QuestionKind.MultipleChoice, rows, tied: [1, 2], draws: [new DrawView(9, Drawn, 2, true, ["26. Juni"])]);
+        var decided = Result(QuestionKind.MultipleChoice, rows, tied: [1, 2], draws: [new DrawView(9, Drawn, 2, true, ["26. Juni"], [2])]);
         Assert.DoesNotContain(rows, r => ResultsView.Tied(decided, r));
         Assert.Equal([false, true, false], rows.Select(r => ResultsView.Won(decided, r)));
+
+        // a lot between other options decides nothing: its winner is not in the tie, more options tie now, or others were in the pot
+        foreach (var old in new[] { new DrawView(9, Drawn, 2, true, ["3. Juli"], [3]), new DrawView(9, Drawn, 3, true, ["26. Juni"], [2]), new DrawView(9, Drawn, 2, true, ["26. Juni"], [2], [2, 3]) })
+        {
+            var again = open with { Draws = [old] };
+            Assert.Null(again.TieBreak);
+            Assert.Equal([true, true, false], rows.Select(r => ResultsView.Tied(again, r)));
+            Assert.DoesNotContain(rows, r => ResultsView.Won(again, r));
+            Assert.True(ResultsView.Summary(again).Tie);
+        }
 
         var clear = Result(QuestionKind.SingleChoice, [Row(1, "Kletterwald", 3, 3, 50, true), Row(2, "Kanu", 1, 1, 16.7, false)]);
         Assert.Equal([true, false], clear.Rows.Select(r => ResultsView.Won(clear, r)));

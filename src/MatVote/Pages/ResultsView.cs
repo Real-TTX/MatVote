@@ -50,8 +50,7 @@ public sealed record ResultsView(PollResults Results, bool Owner, string Zone, s
     public static bool Tied(QuestionResult q, ResultRow row) => row.Leading && q.HasTie && q.TieBreak is null;
 
     /// <summary>The row won its question: it leads alone, or the lot decided the tie for it.</summary>
-    public static bool Won(QuestionResult q, ResultRow row)
-        => q.HasTie ? q.TieBreak is { } tieBreak && tieBreak.Winners.Contains(row.Label) : row.Leading;
+    public static bool Won(QuestionResult q, ResultRow row) => q.HasTie ? q.WonByLot(row.OptionId) : row.Leading;
 
     /// <summary>
     /// Which cards take a whole row where two fit side by side: a question with many written answers, and a card that would otherwise stand alone in its row

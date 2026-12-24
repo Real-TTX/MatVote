@@ -79,6 +79,9 @@ public static class Dates
     /// <summary>"Mon 20 Oct" / "Mo. 20. Okt."</summary>
     public static string Short(DateOnly date) => $"{WeekdaysShort[(int)date.DayOfWeek]} {DayMonth(date)}";
 
+    /// <summary>The parts of <see cref="Short"/> for a script: {0} weekday, {1} day, {2} month (the weekdays start with Sunday).</summary>
+    public static ShortDateParts ShortParts() => new(De ? "{0} {1}. {2}" : "{0} {1} {2}", WeekdaysShort, MonthsShort);
+
     /// <summary>A moment (UTC) in the zone of the person: "19.10.2026 14:05" / "19/10/2026 14:05".</summary>
     public static string Stamp(DateTime? utc, string? zone)
         => utc is null ? string.Empty : Local(utc.Value, zone).ToString(De ? "dd.MM.yyyy HH:mm" : "dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
@@ -142,3 +145,6 @@ public static class Dates
     public static IReadOnlyList<string> ZoneIds { get; } = TimeZoneInfo.GetSystemTimeZones()
         .Select(z => z.Id).Where(id => id.Contains('/', StringComparison.Ordinal)).Order(StringComparer.Ordinal).ToList();
 }
+
+/// <summary>What a script needs to write a day the way <see cref="Dates.Short"/> does.</summary>
+public sealed record ShortDateParts(string Format, IReadOnlyList<string> Weekdays, IReadOnlyList<string> Months);

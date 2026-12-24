@@ -87,7 +87,8 @@ public static class DrawService
         db.Draws.Add(draw);
         poll.Revision++;
         await db.SaveChangesAsync(ct);
-        return Outcome<DrawView>.Success(new DrawView(draw.Id, draw.CreateDate, draw.PoolSize, tieBreak, draw.Winners.Select(w => w.Label).ToList()));
+        return Outcome<DrawView>.Success(new DrawView(draw.Id, draw.CreateDate, draw.PoolSize, tieBreak, draw.Winners.Select(w => w.Label).ToList(),
+            draw.Winners.Where(w => w.OptionId is not null).Select(w => w.OptionId!.Value).ToList()));
     }
 
     /// <summary>Takes <paramref name="count"/> different entries out of the pot at random (the first part of a Fisher-Yates shuffle).</summary>

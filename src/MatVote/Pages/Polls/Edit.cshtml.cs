@@ -1,3 +1,4 @@
+using System.Text.Json;
 using MatVote.Controls;
 using MatVote.Data;
 using MatVote.Localization;
@@ -133,6 +134,18 @@ public sealed class EditModel(AppDbContext db) : AppPageModel
         string[] parts = [Text.T("Polls.Settings.Results." + r), Text.T("Polls.Settings.Names." + n), Text.T(allowChange ? "Polls.Settings.Change" : "Polls.Settings.NoChange"), end];
         return string.Join(" · ", parts);
     }
+
+    /// <summary>The words of <see cref="Summary"/> for the script (poll-edit.js), which writes the line again when a setting changes; in the language of the page.</summary>
+    public static string SettingsWords() => JsonSerializer.Serialize(new
+    {
+        results = Enum.GetValues<ResultVisibility>().ToDictionary(r => r.ToString(), r => Text.T("Polls.Settings.Results." + r)),
+        names = Enum.GetValues<VoterNames>().ToDictionary(n => n.ToString(), n => Text.T("Polls.Settings.Names." + n)),
+        change = Text.T("Polls.Settings.Change"),
+        noChange = Text.T("Polls.Settings.NoChange"),
+        noEnd = Text.T("Polls.Settings.NoEnd"),
+        ends = Text.T("Polls.Settings.Ends"),
+        date = Dates.ShortParts(),
+    });
 
     public async Task<IActionResult> OnGetAsync()
     {

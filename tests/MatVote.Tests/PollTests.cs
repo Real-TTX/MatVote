@@ -238,6 +238,56 @@ public sealed class PollTests
     }
 
     [DbFact]
+    public async Task A_lot_counts_only_for_the_tie_it_was_drawn_for()
+    {
+        await using var t = await TestDatabase.CreateAsync();
+        var alice = await t.AddUserAsync("Alice");
+        var (poll, q) = await CreateAsync(t.Db, alice.Id, Question(QuestionKind.SingleChoice, "Anton", "Berta", "Clara"));
+        async Task VoteAsync(string option, Guid? voter = null)
+            => Assert.True((await BallotService.SubmitAsync(t.Db, poll.Token, voter ?? Guid.NewGuid(), Ballot((BallotService.Field(q.Id), [Option(q, option)])))).Saved);
+        async Task<QuestionResult> ResultAsync() => (await ResultService.ForOwnerAsync(t.Db, alice.Id, poll.Id))!.Questions.Single();
+        async Task<string> DrawAsync() => (await DrawService.DrawAsync(t.Db, alice.Id, poll.Id, q.Id, tieBreak: true)).Value!.Winners.Single();
+
+        await VoteAsync("Anton");
+        await VoteAsync("Berta");
+        var winner = await DrawAsync();
+        var loser = winner == "Anton" ? "Berta" : "Anton";
+        Assert.Equal(winner, Assert.Single((await ResultAsync()).TieBreak!.Winners));
+
+        // the same tie one vote higher: the lot still decides it
+        var changing = Guid.NewGuid();
+        await VoteAsync("Anton", changing);
+        Assert.False((await ResultAsync()).HasTie);
+        await VoteAsync("Berta");
+        Assert.NotNull((await ResultAsync()).TieBreak);
+
+        // the winner of the lot ties with an option that was not in the pot: open again, until a new lot
+        await VoteAsync(winner);
+        await VoteAsync("Clara");
+        await VoteAsync("Clara");
+        await VoteAsync("Clara");
+        var other = await ResultAsync();
+        Assert.True(other.HasTie);
+        Assert.Null(other.TieBreak);
+        Assert.Contains(await DrawAsync(), new[] { winner, "Clara" });
+        Assert.NotNull((await ResultAsync()).TieBreak);
+
+        // the old winner is last, two others tie: nobody has won
+        await VoteAsync(loser);
+        await VoteAsync(loser);
+        await VoteAsync("Clara");
+        var last = await ResultAsync();
+        Assert.Equal(2, last.Tied.Count);
+        Assert.Null(last.TieBreak);
+        Assert.DoesNotContain(last.Rows, r => Pages.ResultsView.Won(last, r));
+
+        // a ballot from before the lot is changed afterwards, the tie stays the same: the lot stays
+        winner = await DrawAsync();
+        await VoteAsync("Anton", changing);
+        Assert.Equal(winner, Assert.Single((await ResultAsync()).TieBreak!.Winners));
+    }
+
+    [DbFact]
     public async Task A_ballot_taken_out_no_longer_counts_and_the_export_lists_the_others()
     {
         await using var t = await TestDatabase.CreateAsync();

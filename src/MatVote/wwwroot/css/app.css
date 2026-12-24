@@ -56,7 +56,8 @@
 
 .mv-danger { color: var(--mat-danger-text); }
 .mv-sep { margin-left: var(--mat-space-3); }
-.mv-name { display: inline-flex; align-items: center; gap: var(--mat-space-2); font-weight: 560; }
+.mv-name { display: inline-flex; align-items: center; gap: var(--mat-space-2); font-weight: 560; overflow-wrap: anywhere; }
+.mat-page__title h1 { overflow-wrap: anywhere; }
 .mv-block-line { display: block; }
 /* the icon before the title of a card: a little room */
 .mat-card__title > .mat-icon:first-child { margin-right: var(--mat-space-2); vertical-align: -3px; }
@@ -343,13 +344,15 @@ body.mv-public-body { min-height: 100vh; min-height: 100dvh; display: flex; flex
 .mv-bar.is-winner .mat-meter { background: color-mix(in srgb, var(--mat-accent) 18%, var(--mat-surface)); }
 .mv-bars .mat-meter { height: 10px; }
 .mv-bar__head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: var(--mat-space-1) var(--mat-space-3); margin-bottom: var(--mat-space-1); }
-.mv-bar__label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--mat-space-2); min-width: 0; font-weight: 560; overflow-wrap: anywhere; }
+.mv-bar__label { display: flex; align-items: baseline; gap: var(--mat-space-2); min-width: 0; font-weight: 560; overflow-wrap: anywhere; }
+/* the name, "your choice" beside it, the note under both; the trophy stands before them, level with the first line of the name */
+.mv-bar__words { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--mat-space-2); flex: 1 1 auto; min-width: 0; }
 .mv-bar__label small { display: block; flex-basis: 100%; color: var(--mat-text-muted); font-weight: 400; font-size: var(--mat-fs-sm); }
 .mv-bar__value { text-align: right; }
 .mv-bar__pct { display: inline-flex; align-items: center; gap: var(--mat-space-2); font-size: var(--mat-fs-md); font-weight: 650; color: var(--mat-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mv-bar__pct--none { font-size: var(--mat-fs-sm); font-weight: 400; color: var(--mat-text-muted); }
 .mv-bar__sub { display: block; text-align: right; font-size: var(--mat-fs-sm); color: var(--mat-text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.mv-bar__trophy { align-self: center; flex: none; color: var(--mat-accent-text); width: 20px; height: 20px; }
+.mv-bar__trophy { align-self: flex-start; flex: none; color: var(--mat-accent-text); width: 20px; height: 1lh; }
 .mv-bar:not(.is-winner, .is-tied) .mat-meter__fill { background: color-mix(in srgb, var(--mat-accent) 45%, var(--mat-surface-3)); }
 :root[data-theme="dark"] .mv-bar:not(.is-winner, .is-tied) .mat-meter__fill { background: color-mix(in srgb, var(--mat-accent) 62%, var(--mat-surface-3)); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]):not([data-theme="dark"]) .mv-bar:not(.is-winner, .is-tied) .mat-meter__fill { background: color-mix(in srgb, var(--mat-accent) 62%, var(--mat-surface-3)); } }
@@ -384,7 +387,7 @@ body.mv-public-body { min-height: 100vh; min-height: 100dvh; display: flex; flex
 .mv-tie { margin-top: var(--mat-space-4); }
 .mv-tie p { margin: 0; }
 .mv-tie .mat-alert__body { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mat-space-2) var(--mat-space-4); }
-.mv-tie__text { flex: 1 1 12rem; min-width: 0; }
+.mv-tie__text { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
 .mv-tie .mat-alert__actions { margin: 0; }
 
 /* a draw: the winners large and numbered (one trophy for the first), the pot and earlier draws folded side by side (the keyframe mv-land is a pattern, section 2) */
@@ -412,7 +415,7 @@ body.mv-public-body { min-height: 100vh; min-height: 100dvh; display: flex; flex
 .mv-draw__more .mv-pool { margin-top: var(--mat-space-2); }
 .mv-pool { margin-top: var(--mat-space-3); }
 .mv-pool summary { cursor: pointer; color: var(--mat-text-muted); }
-.mv-pool ul { margin: var(--mat-space-2) 0 0; padding-left: var(--mat-space-5); columns: 2 12rem; }
+.mv-pool ul { margin: var(--mat-space-2) 0 0; padding-left: var(--mat-space-5); columns: 2 12rem; overflow-wrap: anywhere; }
 .mv-pool ul.mv-pool__plain, .mv-pool ul.mv-texts { columns: auto; }
 .mv-pool ul.mv-texts { padding-left: 0; }
 
@@ -439,7 +442,7 @@ body:has(.mv-present) .mv-public-foot { display: none; }
 .mv-present__title { margin: 0; font-size: clamp(1.6rem, 3vw, 2.5rem); line-height: var(--mat-lh-tight); overflow-wrap: anywhere; }
 .mv-present__lead { margin: 0; color: var(--mat-text-muted); font-size: var(--mat-fs-lg); }
 .mv-present__qr { width: 100%; max-width: 20rem; height: auto; padding: var(--mat-space-4); background: #ffffff; border-radius: var(--mat-radius-lg); box-shadow: var(--mat-shadow-1); }
-.mv-present__link { margin: 0; font-family: var(--mat-mono); font-size: var(--mat-fs-xs); overflow-wrap: anywhere; color: var(--mat-text-faint); }
+.mv-present__link { margin: 0; font-family: var(--mat-mono); font-size: var(--mat-fs-md); overflow-wrap: anywhere; color: var(--mat-text); }
 .mv-present__count { margin: var(--mat-space-2) 0 0; color: var(--mat-text-muted); font-size: var(--mat-fs-lg); }
 .mv-present__count strong { display: block; font-size: var(--mat-fs-3xl); line-height: 1; color: var(--mat-accent-text); font-variant-numeric: tabular-nums; }
 .mv-present__results { display: grid; gap: var(--mat-space-3); min-width: 0; }
@@ -509,8 +512,9 @@ body:has(.mv-present) .mv-public-foot { display: none; }
 .mv-public-brand .mat-logo, .mv-public-brand > :first-child { box-shadow: none; }
 @media (min-width: 380px) { .mv-public-foot__row { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: var(--mat-space-3); } }
 
-/* the head of a poll: the picture, the title, the description, a row of facts */
-.mv-vote { display: grid; gap: var(--mat-space-4); }
+/* the head of a poll: the picture, the title, the description, a row of facts. A long address or word breaks: nothing makes the page wider than the screen */
+.mv-vote { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mat-space-4); }
+.mv-vote__desc, .mv-question__desc, .mv-ballot .mat-choice__text, .mv-rating__label, .mv-ranking .mat-item__body, .mv-candidates .mat-chip, .mv-drawn .mat-pill { overflow-wrap: anywhere; }
 .mv-vote__image { display: block; width: 100%; height: auto; max-height: 20rem; object-fit: cover; margin: 0 0 var(--mat-space-5); border: 0; border-radius: var(--mat-radius-lg); box-shadow: var(--mat-shadow-1); background: var(--mat-surface-2); }
 .mv-vote__head h1 { margin: 0 0 var(--mat-space-2); font-size: clamp(1.75rem, 6vw, 2.5rem); line-height: var(--mat-lh-tight); overflow-wrap: anywhere; }
 .mv-vote__desc { margin: 0 0 var(--mat-space-3); max-width: 60ch; font-size: var(--mat-fs-md); color: var(--mat-text-muted); white-space: pre-line; }
@@ -527,7 +531,7 @@ body:has(.mv-present) .mv-public-foot { display: none; }
 .mv-change p { margin: 0; }
 
 /* the ballot: a card per question; the line "Question 3 of 8 · One answer" above the title */
-.mv-ballot { display: grid; gap: var(--mat-space-4); }
+.mv-ballot { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mat-space-4); }
 .mv-question__set { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: var(--mat-space-3); }
 .mv-question__title { display: block; margin: 0; padding: 0; font-size: var(--mat-fs-lg); font-weight: 650; line-height: var(--mat-lh-tight); overflow-wrap: anywhere; }
 .mv-question__title:focus { outline: none; }
@@ -556,7 +560,6 @@ body:has(.mv-present) .mv-public-foot { display: none; }
 .mv-yesno__abstain:has(input:checked) { border-color: var(--mat-text-muted); background: var(--mat-surface-3); }
 .mv-yesno__abstain:has(input:checked) .mat-icon { color: var(--mat-text); }
 .mv-options-vote { grid-template-columns: 1fr; }
-.mv-options-vote .mat-choice__text strong { overflow-wrap: anywhere; }
 
 /* points: the budget as a pill with a small meter, sticky at the top of the card while the rows scroll; each row one line */
 .mv-points__budget { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: var(--mat-space-3); padding-block: var(--mat-space-2); background: var(--mat-surface); }
@@ -670,6 +673,15 @@ body:has(.mv-present) .mv-public-foot { display: none; }
 .mv-offline .mat-icon { width: 14px; height: 14px; }
 @media (max-width: 599px) { .mv-offline [data-offline-text] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } .mv-offline { padding: 0; width: 32px; justify-content: center; } }
 .mv-offline-page .mv-offline-icon { width: 40px; height: 40px; color: var(--mat-text-muted); }
+
+/* a phone: small buttons and the links that stand alone in the content are 44 px high */
+@media (max-width: 720px) {
+  :is(.mat-page, .mv-public) .mat-btn--sm { min-height: 44px; }
+  :is(.mat-page, .mv-public) .mat-btn--icon.mat-btn--sm { width: 44px; }
+  .mv-vote__results-link a { min-height: 44px; }
+  .mv-pool, .mv-draw__more .mv-pool { margin-top: 0; }
+  .mv-pool summary { padding-block: calc((44px - 1lh) / 2); }
+}
 
 /* No zoom on a phone (PWA): iOS zooms into a field whose text is smaller than 16 px as soon as it gets the focus, and a double tap zooms the page:
    on a touch screen every field has 16 px and a tap is a tap (the pinch zoom of the page stays, for those who need it). */

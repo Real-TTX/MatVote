@@ -3,7 +3,7 @@
 @*
     Two pages in one:
     - the creation (narrow): what it is about (title → description → a folded header image), the first question (kind tiles → own wording → draw source →
-      options → the one setting of the kind), the settings folded into a card whose line says what is set, "start right away" above the buttons;
+      options → the one setting of the kind), the settings folded into a card whose line says what is set (poll-edit.js keeps it up to date), "start right away" above the buttons;
     - the tab General of a poll (the width of the tabs, the form in .mv-form-col): what it is about (with the header image), who votes, results and end.
 *@
 @{
@@ -107,7 +107,7 @@
         <details class="mat-card mat-collapse mv-settings" open="@Model.SettingsOpen">
             <summary>
                 @Ui.Icon("sliders")
-                <span class="mv-settings__text"><span class="mat-card__title">@L["Polls.Section.Settings"]</span><small>@Model.SettingsSummary</small></span>
+                <span class="mv-settings__text"><span class="mat-card__title">@L["Polls.Section.Settings"]</span><small data-settings-line="@EditModel.SettingsWords()">@Model.SettingsSummary</small></span>
                 @Ui.Icon("chevron-down", "mat-accordion__chev")
             </summary>
             <div class="mat-accordion__body mat-form">

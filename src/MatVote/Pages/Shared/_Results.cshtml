@@ -34,7 +34,7 @@
             }
         </ul>
     }
-    else if (Model.Large || (Model.Empty && r.Status != PollStatus.Draft))
+    else if (r.Status != PollStatus.Draft && (Model.Large || Model.Empty))
     {
         <p class="mv-live @(final ? "is-final" : "")" data-live-state hidden="@(!final)">@(final ? L["Js.Live.Final"].Value : string.Empty)</p>
     }
@@ -46,7 +46,10 @@
                 @Ui.Icon("check-square", "mat-stat__icon")
                 <span class="mat-stat__label">@L["Results.Ballots"]</span>
                 <span class="mat-stat__value mv-count" data-ballot-count>@r.Ballots</span>
-                <span class="mv-live mv-live--stat @(final ? "is-final" : "")" data-live-state hidden="@(!final)">@(final ? L["Js.Live.Final"].Value : string.Empty)</span>
+                @if (r.Status != PollStatus.Draft)
+                {
+                    <span class="mv-live mv-live--stat @(final ? "is-final" : "")" data-live-state hidden="@(!final)">@(final ? L["Js.Live.Final"].Value : string.Empty)</span>
+                }
             </div>
             <div class="mat-stat">
                 @Ui.Icon("clock", "mat-stat__icon")
@@ -322,7 +325,7 @@
                                         {
                                             <span class="mv-place @(places[i] == 1 ? "is-first" : "")">@places[i]</span>
                                         }
-                                        <span class="mv-bar__label">@if (won) { @Ui.Icon("trophy", "mv-bar__trophy") }<span>@row.Label</span>@if (myMark is not null) { <span class="mat-pill mat-pill--plain mv-mine">@Ui.Icon("check")@myMark</span> }@if (!string.IsNullOrEmpty(row.Note)) { <small>@row.Note</small> }</span>
+                                        <span class="mv-bar__label">@if (won) { @Ui.Icon("trophy", "mv-bar__trophy") }<span class="mv-bar__words"><span>@row.Label</span>@if (myMark is not null) { <span class="mat-pill mat-pill--plain mv-mine">@Ui.Icon("check")@myMark</span> }@if (!string.IsNullOrEmpty(row.Note)) { <small>@row.Note</small> }</span></span>
                                         <span class="mv-bar__value">
                                             @if (kind == QuestionKind.Rating && row.Votes > 0)
                                             {
