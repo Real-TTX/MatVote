@@ -591,6 +591,7 @@ body:has(.mv-present) .mv-public-foot { display: none; }
 .mv-ranking { counter-reset: mv-rank; }
 .mv-ranking .mat-item { counter-increment: mv-rank; }
 .mv-ranking .mat-item__main { min-height: 52px; }
+.mv-ranking :is(.mat-item__title, .mat-item__text) { white-space: normal; }
 .mv-rank::before { content: counter(mv-rank); font-weight: 700; font-variant-numeric: tabular-nums; }
 .mv-ranking .mat-item:nth-child(1) .mv-rank { background: var(--mat-accent); color: #ffffff; }
 .mv-ranking .mat-item:nth-child(2) .mv-rank, .mv-ranking .mat-item:nth-child(3) .mv-rank { background: var(--mat-accent-soft); color: var(--mat-accent-text); }
